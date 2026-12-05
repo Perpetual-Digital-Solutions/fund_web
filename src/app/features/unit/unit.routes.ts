@@ -1,0 +1,38 @@
+import { Routes } from '@angular/router';
+import { permGuard } from '../../core/guards';
+import { provideTranslations } from '../../core/i18n.service';
+import { BN_UNIT } from './i18n.bn';
+
+export const ROUTES: Routes = [
+  {
+    path: '',
+    providers: [provideTranslations(BN_UNIT)],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'holders' },
+      {
+        path: 'holders', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Unit holders',
+        loadComponent: () => import('./holders.component').then(m => m.HoldersComponent)
+      },
+      {
+        path: 'accounts', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Investor accounts',
+        loadComponent: () => import('./accounts.component').then(m => m.AccountsComponent)
+      },
+      {
+        path: 'transactions', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Sale & repurchase',
+        loadComponent: () => import('./transactions.component').then(m => m.TransactionsComponent)
+      },
+      {
+        path: 'prices', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Unit prices',
+        loadComponent: () => import('./prices.component').then(m => m.PricesComponent)
+      },
+      {
+        path: 'dividends', canActivate: [permGuard], data: { perm: 'UNIT.DIVIDEND', module: 'UNIT' }, title: 'Unit dividends',
+        loadComponent: () => import('./dividends.component').then(m => m.DividendsComponent)
+      },
+      {
+        path: 'liens', canActivate: [permGuard], data: { perm: 'UNIT.TXN.ENTRY', module: 'UNIT' }, title: 'Liens',
+        loadComponent: () => import('./liens.component').then(m => m.LiensComponent)
+      }
+    ]
+  }
+];
