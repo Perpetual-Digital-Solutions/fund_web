@@ -12,6 +12,7 @@ import { RefDataService } from '../../core/ref-data.service';
 import { ReportService } from '../../core/report.service';
 import { ToastService } from '../../core/toast.service';
 import { DateInputComponent } from '../../shared/components/date-input.component';
+import { DocPanelComponent } from '../../shared/workflow/doc-panel.component';
 import { GridComponent, col } from '../../shared/components/grid.component';
 import { SelectComponent } from '../../shared/components/select.component';
 import {
@@ -53,7 +54,7 @@ const blankNominee = (): NomineeRow => ({
   selector: 'fs-unit-accounts',
   standalone: true,
   imports: [FormsModule, TranslatePipe, PageHeaderComponent, GridComponent, ModalComponent, FieldComponent, TabsComponent,
-            SelectComponent, DateInputComponent, StatusBadgeComponent, EmptyStateComponent, UnitLookupComponent, UnitStatementComponent],
+            SelectComponent, DateInputComponent, StatusBadgeComponent, EmptyStateComponent, UnitLookupComponent, UnitStatementComponent, DocPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fs-page-header title="Investor accounts" subtitle="Registration of unit holders in each open-end fund" icon="badge">
@@ -252,6 +253,10 @@ const blankNominee = (): NomineeRow => ({
         } @else {
           <p class="muted small">{{ 'No liens' | t }}</p>
         }
+
+        <div style="margin-top:16px">
+          <fs-doc-panel entityType="ACCOUNT" [entityId]="d.accountId" title="Documents and hard copies" [showRequest]="true" />
+        </div>
       }
       <div modal-footer>
         <button class="fs-btn" type="button" (click)="detail.set(null)">{{ 'Close' | t }}</button>

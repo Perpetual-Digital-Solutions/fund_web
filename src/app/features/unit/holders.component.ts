@@ -10,6 +10,7 @@ import { Paged } from '../../core/models';
 import { RealtimeService } from '../../core/realtime.service';
 import { ToastService } from '../../core/toast.service';
 import { DateInputComponent } from '../../shared/components/date-input.component';
+import { DocPanelComponent } from '../../shared/workflow/doc-panel.component';
 import { GridComponent, col } from '../../shared/components/grid.component';
 import { SelectComponent } from '../../shared/components/select.component';
 import {
@@ -103,7 +104,7 @@ const NID_RE = /^(\d{10}|\d{13}|\d{17})$/;
   selector: 'fs-unit-holders',
   standalone: true,
   imports: [FormsModule, TranslatePipe, PageHeaderComponent, GridComponent, ModalComponent, FieldComponent, TabsComponent,
-            SelectComponent, DateInputComponent, FileDropComponent, StatusBadgeComponent, EmptyStateComponent, UnitSummaryComponent],
+            SelectComponent, DateInputComponent, FileDropComponent, StatusBadgeComponent, EmptyStateComponent, UnitSummaryComponent, DocPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .person { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
@@ -712,6 +713,10 @@ const NID_RE = /^(\d{10}|\d{13}|\d{17})$/;
         } @else {
           <fs-empty icon="badge" title="No accounts yet" text="Open an investor account in a fund to sell units to this holder." />
         }
+
+        <div style="margin-top:16px">
+          <fs-doc-panel entityType="HOLDER" [entityId]="d.holderId" title="Documents and hard copies" />
+        </div>
       }
       <div modal-footer>
         <button class="fs-btn" type="button" (click)="detail.set(null)">{{ 'Close' | t }}</button>

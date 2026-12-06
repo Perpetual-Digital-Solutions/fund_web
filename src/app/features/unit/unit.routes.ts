@@ -30,6 +30,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./dividends.component').then(m => m.DividendsComponent)
       },
       {
+        path: 'approvals', canActivate: [permGuard], data: { perm: 'WF.VIEW', module: 'UNIT' }, title: 'Approval inbox',
+        loadComponent: () => import('./approvals.component').then(m => m.ApprovalsComponent)
+      },
+      {
         path: 'liens', canActivate: [permGuard], data: { perm: 'UNIT.TXN.ENTRY', module: 'UNIT' }, title: 'Liens',
         loadComponent: () => import('./liens.component').then(m => m.LiensComponent)
       }

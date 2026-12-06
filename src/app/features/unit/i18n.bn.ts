@@ -543,5 +543,18 @@ export const BN_UNIT: Record<string, string> = {
   'Teacher': 'শিক্ষক',
   'Telephone': 'টেলিফোন',
   'Whether the applicant is officer or sponsor / director of any broker, dealer, exchange, depository, clearing & settlement company or listed company?': 'আবেদনকারী কি কোনো ব্রোকার, ডিলার, এক্সচেঞ্জ, ডিপজিটরি, ক্লিয়ারিং ও সেটেলমেন্ট কোম্পানি বা তালিকাভুক্ত কোম্পানির কর্মকর্তা বা উদ্যোক্তা / পরিচালক?',
-  'account holder': 'হিসাবধারী'
+  'account holder': 'হিসাবধারী',
+
+  // ---- unit holder module step 1: approvals, tracking, documents
+  'Requests waiting for your step, and the tracking of every request': 'আপনার ধাপের অপেক্ষায় থাকা অনুরোধ এবং প্রতিটি অনুরোধের ট্র্যাকিং',
+  'Request type': 'অনুরোধের ধরন',
+  'Request no, reg. no or name': 'অনুরোধ নং, রেজি. নং বা নাম',
+  'My tasks': 'আমার কাজ',
+  'All requests': 'সব অনুরোধ',
+  'Request no': 'অনুরোধ নং',
+  'Details': 'বিবরণ',
+  'Where it is': 'বর্তমান অবস্থা',
+  'Last action': 'সর্বশেষ কার্যক্রম',
+  'Open tracking': 'ট্র্যাকিং দেখুন',
+  'Request tracking': 'অনুরোধ ট্র্যাকিং'
 };

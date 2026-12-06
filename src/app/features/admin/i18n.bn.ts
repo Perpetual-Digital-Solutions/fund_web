@@ -351,5 +351,32 @@ export const BN_ADMIN: Record<string, string> = {
   'Remove': 'সরান',
   'Instrument': 'ইন্সট্রুমেন্ট',
   'Quantity': 'পরিমাণ (সংখ্যা)',
-  'Market value': 'বাজারমূল্য'
+  'Market value': 'বাজারমূল্য',
+
+  // ---- unit holder module step 1: approvals, tracking, documents
+  'Who checks and approves each type of request, and in which order': 'প্রতিটি অনুরোধ কে এবং কোন ক্রমে যাচাই ও অনুমোদন করবেন',
+  'steps': 'টি ধাপ',
+  'Changed by your organisation': 'আপনার প্রতিষ্ঠান পরিবর্তন করেছে',
+  'Standard': 'স্ট্যান্ডার্ড',
+  'Changes apply to new requests; requests already on the way keep their steps.': 'পরিবর্তন নতুন অনুরোধে প্রযোজ্য; চলমান অনুরোধ আগের ধাপেই চলবে।',
+  'Last changed': 'সর্বশেষ পরিবর্তন',
+  'Maker-checker (a different user for each step)': 'মেকার-চেকার (প্রতি ধাপে ভিন্ন ব্যবহারকারী)',
+  'Entry: the maker enters the request and uploads the hard copies': 'এন্ট্রি: মেকার অনুরোধ এন্ট্রি দিয়ে হার্ড কপি আপলোড করেন',
+  'New step': 'নতুন ধাপ',
+  'Move up': 'উপরে',
+  'Move down': 'নিচে',
+  'Step name': 'ধাপের নাম',
+  'Step name (Bangla)': 'ধাপের নাম (বাংলা)',
+  'Who does this step (permission)': 'এই ধাপ কে করবেন (অনুমতি)',
+  'Pass button text': 'পাস বাটনের লেখা',
+  'Decline button text': 'প্রত্যাখ্যান বাটনের লেখা',
+  'Documents required before passing': 'পাস করার আগে প্রয়োজনীয় দলিল',
+  'None': 'কোনোটি নয়',
+  'May send back for correction': 'সংশোধনের জন্য ফেরত পাঠাতে পারবে',
+  'May decline': 'প্রত্যাখ্যান করতে পারবে',
+  'Must be a different user from the maker and earlier steps': 'মেকার ও আগের ধাপের থেকে ভিন্ন ব্যবহারকারী হতে হবে',
+  'Add step': 'ধাপ যোগ করুন',
+  'Use standard steps': 'স্ট্যান্ডার্ড ধাপ ব্যবহার করুন',
+  'Step {n}: enter the name and who does it': 'ধাপ {n}: নাম ও কে করবেন তা দিন',
+  'Remove your changes to "{flow}" and use the standard steps again?': '"{flow}" এর পরিবর্তন মুছে আবার স্ট্যান্ডার্ড ধাপ ব্যবহার করবেন?'
 };

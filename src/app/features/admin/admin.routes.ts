@@ -26,6 +26,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./settings.component').then(m => m.SettingsComponent)
       },
       {
+        path: 'approval-steps', canActivate: [permGuard], data: { perm: 'WF.CONFIG' }, title: 'Approval steps',
+        loadComponent: () => import('./approval-steps.component').then(m => m.ApprovalStepsComponent)
+      },
+      {
         path: 'audit', canActivate: [permGuard], data: { perm: 'ADMIN.AUDIT' }, title: 'Audit trail',
         loadComponent: () => import('./audit.component').then(m => m.AuditComponent)
       },
