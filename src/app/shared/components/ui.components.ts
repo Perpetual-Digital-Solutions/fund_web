@@ -167,9 +167,25 @@ export class ModalComponent {
   standalone: true,
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [`
+    .fs-label.with-new { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .fs-new-link { border: 0; background: none; padding: 0 2px; font: inherit; font-size: 12px; font-weight: 600; color: var(--brand);
+                   cursor: pointer; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+    .fs-new-link:hover { text-decoration: underline; }
+    .fs-new-link .ms { font-size: 15px; }
+  `],
   template: `
     <label class="fs-field" [class.has-error]="!!error">
-      @if (label) { <span class="fs-label">{{ label | t }}@if (required) { <b class="req">*</b> }</span> }
+      @if (label || newLabel) {
+        <span class="fs-label" [class.with-new]="!!newLabel">
+          <span>{{ label | t }}@if (required) { <b class="req">*</b> }</span>
+          @if (newLabel) {
+            <button type="button" class="fs-new-link" (click)="$event.preventDefault(); $event.stopPropagation(); create.emit()">
+              <span class="ms">add</span>{{ newLabel | t }}
+            </button>
+          }
+        </span>
+      }
       <ng-content />
       @if (error) { <span class="fs-error">{{ error | t }}</span> }
       @else if (hint) { <span class="fs-hint">{{ hint | t }}</span> }
@@ -181,6 +197,9 @@ export class FieldComponent {
   @Input() hint?: string;
   @Input() error?: string | null;
   @Input() required = false;
+  /** shows "+ <newLabel>" above the control (create the missing value without leaving the screen) */
+  @Input() newLabel?: string;
+  @Output() create = new EventEmitter<void>();
 }
 
 /** Simple tab strip. <fs-tabs [tabs]="[{key:'a',label:'A'}]" [(active)]="tab" /> */

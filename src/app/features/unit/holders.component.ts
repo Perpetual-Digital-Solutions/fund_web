@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -171,9 +171,12 @@ const NID_RE = /^(\d{10}|\d{13}|\d{17})$/;
           @case ('applicant') {
             <fs-field label="Branch" [required]="!form.holderId" [error]="req(form.branch)">
               <input class="fs-input" name="branch" [(ngModel)]="form.branch" maxlength="100" list="fsBranchList" />
-              <datalist id="fsBranchList"><option value="HEAD OFFICE"></option></datalist>
+              <datalist id="fsBranchList"><option value="HEAD OFFICE"></option>@for (b of branchNames(); track b) { <option [value]="b"></option> }</datalist>
             </fs-field>
-            <fs-field label="Agent"><input class="fs-input" name="agentName" [(ngModel)]="form.agentName" maxlength="150" /></fs-field>
+            <fs-field label="Agent">
+              <input class="fs-input" name="agentName" [(ngModel)]="form.agentName" maxlength="150" list="fsAgentList" />
+              <datalist id="fsAgentList">@for (a of agentNames(); track a) { <option [value]="a"></option> }</datalist>
+            </fs-field>
             <fs-field label="Holder code" hint="Leave blank to number automatically">
               <input class="fs-input" name="holderCode" [(ngModel)]="form.holderCode" maxlength="30" [disabled]="!!form.holderId" />
             </fs-field>
@@ -609,6 +612,9 @@ const NID_RE = /^(\d{10}|\d{13}|\d{17})$/;
         <button class="fs-btn primary" type="submit" form="holderForm" [disabled]="saving() || uploading() || !canEdit">
           @if (saving()) { <span class="fs-spinner"></span> } {{ 'Save' | t }}
         </button>
+        @if (backToAccount && form.holderId) {
+          <button class="fs-btn primary" type="button" (click)="continueToAccount()"><span class="ms">arrow_forward</span>{{ 'Continue to account opening' | t }}</button>
+        }
       </div>
     </fs-modal>
 
@@ -748,6 +754,11 @@ export class HoldersComponent implements OnInit, OnDestroy {
   private realtime = inject(RealtimeService);
   private toast = inject(ToastService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  /** opened from the account form (+ New unit holder): offer to go back with the new holder */
+  backToAccount = false;
+  readonly branchNames = signal<string[]>([]);
+  readonly agentNames = signal<string[]>([]);
   private i18n = inject(I18nService);
   private sub?: Subscription;
 
@@ -969,6 +980,13 @@ export class HoldersComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.load();
+    void this.loadSuggestions();
+    const q = this.route.snapshot.queryParamMap;
+    if (q.get('new')) {
+      this.backToAccount = q.get('back') === 'account';
+      void this.edit(null);
+      void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    }
     this.sub = this.realtime.changes$.subscribe(ch => {
       if (ch.tags.includes('UNIT')) void this.load(true);
     });
@@ -1030,6 +1048,25 @@ export class HoldersComponent implements OnInit, OnDestroy {
   removePerson(p: Person): void {
     this.form.persons = this.form.persons.filter(x => x !== p);
     this.formTick.update(v => v + 1);
+  }
+
+  /** branch and agent names typed on the application form: suggested from the real branches and agents */
+  private async loadSuggestions(): Promise<void> {
+    try {
+      const list = await this.api.exec<{ agentName: string; isHeadOffice: string; branches: { branchName: string }[] }[]>('AGENT.OPTIONS', {}, { silent: true });
+      this.agentNames.set(list.filter(a => a.isHeadOffice !== 'Y').map(a => a.agentName));
+      this.branchNames.set([...new Set(list.flatMap(a => a.branches.map(b => b.branchName)))]);
+    } catch {
+      // suggestions only
+    }
+  }
+
+  continueToAccount(): void {
+    const id = this.form.holderId;
+    if (!id) return;
+    this.editing.set(false);
+    this.backToAccount = false;
+    void this.router.navigate(['/unit/accounts'], { queryParams: { holderId: id, holderName: this.form.fullName } });
   }
 
   async edit(id: number | null): Promise<void> {

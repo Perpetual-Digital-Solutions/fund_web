@@ -30,6 +30,8 @@ export interface HolderRow {
 export interface AccountRow {
   accountId: number; regNo: string; fundCode: string; holderId: number; holderName: string; mobile?: string | null;
   jointName?: string | null; openDate: string; dividendOption: string; units: number; lienUnits: number; status: string;
+  agentId?: number | null; agentCode?: string | null; agentName?: string | null; branchId?: number | null; branchCode?: string | null;
+  branchName?: string | null;
 }
 
 /** Row of UNIT.ACCOUNT_LOOKUP */
@@ -40,6 +42,8 @@ export interface NomineeRow {
   mobile: string | null; dob: string | null; address?: string | null; email?: string | null;
   /** guardian of a minor nominee */
   guardianName?: string | null; guardianRelation?: string | null; guardianNid?: string | null; guardianAddress?: string | null;
+  /** images (fs_file ids): photo, signature, NID, birth certificate */
+  photoFileId?: number | null; signatureFileId?: number | null; nidFileId?: number | null; birthCertFileId?: number | null;
 }
 
 export interface LienRow { lienId: number; units: number; lienTo: string; lienDate: string; status: string; releaseDate?: string | null }
@@ -51,6 +55,8 @@ export interface AccountDetail {
   operationMode: string; agentName?: string | null; remarks?: string | null; status: string; units: number; lienUnits: number;
   costAmount: number; navPrice?: number | null; repurchasePrice?: number | null; pendingRepurchase: number;
   nominees: NomineeRow[]; liens: LienRow[];
+  agentId?: number | null; agentCode?: string | null; agentType?: string | null; agentIsHeadOffice?: 'Y' | 'N' | null;
+  branchId?: number | null; branchCode?: string | null; branchName?: string | null;
 }
 
 /** UNIT.SUMMARY row (one per register fund) */
