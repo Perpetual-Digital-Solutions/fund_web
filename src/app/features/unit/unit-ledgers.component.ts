@@ -10,7 +10,7 @@ interface UnitLedgerRow {
   balance: number; certificates: string | null; remarks: string | null;
 }
 interface MoneyLedgerRow {
-  entryDate: string; refNo: string; kind: string; description: string | null; deposit: number; unitCost: number; paidOut: number;
+  entryDate: string; refNo: string; kind: string; description: string | null; deposit: number; unitCost: number; charges: number; paidOut: number;
   units: number | null; walletChange: number; walletBalance: number;
 }
 
@@ -30,7 +30,7 @@ interface MoneyLedgerRow {
         <fs-grid [rows]="units()" [columns]="unitCols()" [loading]="loading()" height="440px" exportName="unit-ledger" [totals]="['unitsIn', 'unitsOut']" />
       } @else {
         <fs-grid [rows]="money()" [columns]="moneyCols()" [loading]="loading()" height="440px" exportName="money-ledger"
-                 [totals]="['deposit', 'unitCost', 'paidOut', 'walletChange']" />
+                 [totals]="['deposit', 'unitCost', 'charges', 'paidOut', 'walletChange']" />
       }
       <div modal-footer><button class="fs-btn" type="button" (click)="closed.emit()">{{ 'Close' | t }}</button></div>
     </fs-modal>
@@ -72,6 +72,7 @@ export class UnitLedgersComponent implements OnChanges {
     col.text('description', 'Details', { flex: 2, minWidth: 220 }),
     col.money('deposit', 'Deposited'),
     col.money('unitCost', 'Cost of units'),
+    col.money('charges', 'Charges'),
     col.money('paidOut', 'Paid to holder'),
     col.money('walletChange', 'Wallet +/-'),
     col.money('walletBalance', 'Wallet balance', { cellClass: 'bold' })
@@ -84,7 +85,7 @@ export class UnitLedgersComponent implements OnChanges {
   private kindText(k: string): string {
     return this.i18n.t(({
       PURCHASE: 'Purchase', WALLET_FRACTION: 'To wallet', WALLET_USED: 'From wallet', WALLET_REFUND: 'Wallet refund',
-      WALLET_ADJUST: 'Wallet adjustment', SALE: 'Sale', REPURCHASE: 'Repurchase'
+      WALLET_ADJUST: 'Wallet adjustment', BOUNCED: 'Dishonoured payment', SALE: 'Sale', REPURCHASE: 'Repurchase'
     } as Record<string, string>)[k] ?? k);
   }
 
