@@ -34,6 +34,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./approvals.component').then(m => m.ApprovalsComponent)
       },
       {
+        path: 'agents', canActivate: [permGuard], data: { perm: 'UNIT.AGENT.VIEW', module: 'UNIT' }, title: 'Agents & branches',
+        loadComponent: () => import('./agents.component').then(m => m.AgentsComponent)
+      },
+      {
         path: 'liens', canActivate: [permGuard], data: { perm: 'UNIT.TXN.ENTRY', module: 'UNIT' }, title: 'Liens',
         loadComponent: () => import('./liens.component').then(m => m.LiensComponent)
       }

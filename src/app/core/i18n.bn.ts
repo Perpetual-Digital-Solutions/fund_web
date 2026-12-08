@@ -179,5 +179,12 @@ export const BN_COMMON: Record<string, string> = {
   'Mark lien': 'লিয়েন চিহ্নিত করুন',
   'Release lien': 'লিয়েন অবমুক্ত করুন',
   'Approval inbox': 'অনুমোদন ইনবক্স',
-  'Approval steps': 'অনুমোদনের ধাপ'
+  'Approval steps': 'অনুমোদনের ধাপ',
+  'Uploaded': 'আপলোড হয়েছে',
+  'types': 'ধরন',
+  'files': 'ফাইল',
+  'No document types': 'কোনো দলিলের ধরন নেই',
+  'Not uploaded yet': 'এখনো আপলোড হয়নি',
+  'Title / note (optional)': 'শিরোনাম / নোট (ঐচ্ছিক)',
+  'Select a document type on the left': 'বাম পাশ থেকে দলিলের ধরন নির্বাচন করুন'
 };
