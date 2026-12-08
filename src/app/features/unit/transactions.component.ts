@@ -68,14 +68,14 @@ const PAY_MODES: Option<string>[] = [
             DateInputComponent, StatusBadgeComponent, UnitLookupComponent, UnitSummaryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <fs-page-header title="Sale & repurchase" subtitle="Unit transactions are posted after a second user approves them" icon="sync_alt">
+    <fs-page-header title="Repurchase & transfers" subtitle="Unit transactions are posted after a second user approves them" icon="sync_alt">
       @if (canApprove && view() === 'queue' && selected().length) {
         <button class="fs-btn success" type="button" (click)="approve(selected())" [disabled]="working()">
           <span class="ms">done_all</span>{{ 'Approve selected ({n})' | t: { n: selected().length } }}
         </button>
       }
       @if (canEntry) {
-        <button class="fs-btn primary" type="button" (click)="newTxn('SALE')"><span class="ms">add</span>{{ 'New transaction' | t }}</button>
+        <button class="fs-btn primary" type="button" (click)="newTxn('REPURCHASE')"><span class="ms">add</span>{{ 'New transaction' | t }}</button>
       }
     </fs-page-header>
 
@@ -276,7 +276,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
   readonly entering = signal(false);
   readonly saving = signal(false);
   readonly detail = signal<TxnDetail | null>(null);
-  readonly kind = signal<EntryKind>('SALE');
+  readonly kind = signal<EntryKind>('REPURCHASE');
   readonly account = signal<AccountLookupRow | null>(null);
   readonly priceInfo = signal<PriceOn | null>(null);
   readonly bankOptions = signal<Option<number>[]>([]);
@@ -296,7 +296,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
   readonly dateTime = fmtDateTime;
 
   readonly kinds: { value: EntryKind; label: string }[] = [
-    { value: 'SALE', label: 'Sale' }, { value: 'REPURCHASE', label: 'Repurchase' }, { value: 'TRANSFER', label: 'Transfer' },
+    { value: 'REPURCHASE', label: 'Repurchase' }, { value: 'TRANSFER', label: 'Transfer' },
     { value: 'TRANSMISSION', label: 'Transmission' }, { value: 'OPENING', label: 'Opening balance' }
   ];
   readonly typeOptions = tOptions(this.i18n, Object.entries(TXN_TYPE_LABELS)

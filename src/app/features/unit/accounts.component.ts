@@ -14,6 +14,7 @@ import { ToastService } from '../../core/toast.service';
 import { DateInputComponent } from '../../shared/components/date-input.component';
 import { DocPanelComponent } from '../../shared/workflow/doc-panel.component';
 import { DialogService } from '../../core/dialog.service';
+import { UnitLedgersComponent } from './unit-ledgers.component';
 import { Option } from '../../core/models';
 import { GridComponent, col } from '../../shared/components/grid.component';
 import { SelectComponent } from '../../shared/components/select.component';
@@ -74,7 +75,7 @@ const blankNominee = (): NomineeRow => ({
   selector: 'fs-unit-accounts',
   standalone: true,
   imports: [FormsModule, TranslatePipe, PageHeaderComponent, GridComponent, ModalComponent, FieldComponent, TabsComponent,
-            SelectComponent, DateInputComponent, StatusBadgeComponent, EmptyStateComponent, UnitLookupComponent, UnitStatementComponent, DocPanelComponent],
+            SelectComponent, DateInputComponent, StatusBadgeComponent, EmptyStateComponent, UnitLookupComponent, UnitStatementComponent, DocPanelComponent, UnitLedgersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fs-page-header title="Accounts registration" subtitle="Investor accounts of unit holders in each open-end fund, under an agent or branch" icon="badge">
@@ -337,6 +338,9 @@ const blankNominee = (): NomineeRow => ({
       <div modal-footer>
         <button class="fs-btn" type="button" (click)="detail.set(null)">{{ 'Close' | t }}</button>
         @if (detail(); as d) {
+          <button class="fs-btn" type="button" (click)="ledgerAccount.set(d.accountId); ledgerCaption.set(d.regNo + ' — ' + d.holderName)">
+            <span class="ms">menu_book</span>{{ 'Ledgers' | t }}
+          </button>
           <button class="fs-btn" type="button" (click)="statement(d.accountId, d.regNo + ' — ' + d.holderName)">
             <span class="ms">receipt_long</span>{{ 'Statement' | t }}
           </button>
@@ -346,6 +350,8 @@ const blankNominee = (): NomineeRow => ({
         }
       </div>
     </fs-modal>
+
+    <fs-unit-ledgers [accountId]="ledgerAccount()" [caption]="ledgerCaption()" (closed)="ledgerAccount.set(null)" />
 
     <fs-unit-statement [accountId]="stmtAccount()" [caption]="stmtCaption()" (closed)="stmtAccount.set(null)" />
 
@@ -491,6 +497,8 @@ export class AccountsComponent implements OnInit, OnDestroy {
   readonly busy = signal(false);
   readonly filterTick = signal(0);
   readonly nomineeTick = signal(0);
+  readonly ledgerAccount = signal<number | null>(null);
+  readonly ledgerCaption = signal<string | null>(null);
   readonly agents = signal<AgentPick[]>([]);
   readonly rule = signal<RegNoRule | null>(null);
   readonly regPreview = signal<string | null>(null);
