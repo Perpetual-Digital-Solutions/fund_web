@@ -68,8 +68,8 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./certificates.component').then(m => m.CertificatesComponent)
       },
       {
-        path: 'liens', canActivate: [permGuard], data: { perm: 'UNIT.TXN.ENTRY', module: 'UNIT' }, title: 'Liens',
-        loadComponent: () => import('./liens.component').then(m => m.LiensComponent)
+        path: 'liens', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Liens',
+        loadComponent: () => import('./cert-liens.component').then(m => m.CertLiensComponent)
       }
     ]
   }
