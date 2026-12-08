@@ -631,5 +631,8 @@ export const BN_UNIT: Record<string, string> = {
   'Switch off branch {name}? It cannot be chosen for new accounts.': 'শাখা {name} বন্ধ করবেন? নতুন হিসাবে এটি বাছাই করা যাবে না।',
   'Switch on branch {name}?': 'শাখা {name} চালু করবেন?',
   'Choose the agent': 'এজেন্ট নির্বাচন করুন',
-  'Enter the branch name': 'শাখার নাম দিন'
+  'Enter the branch name': 'শাখার নাম দিন',
+  'Document upload': 'দলিল আপলোড',
+  'Save the unit holder first': 'আগে ইউনিট হোল্ডার সংরক্ষণ করুন',
+  'Press Save: the holder is created and this tab opens for uploading the documents.': 'সংরক্ষণ চাপুন: হোল্ডার তৈরি হবে এবং দলিল আপলোডের জন্য এই ট্যাব খুলবে।'
 };

@@ -586,6 +586,21 @@ const NID_RE = /^(\d{10}|\d{13}|\d{17})$/;
               </div>
             </div>
           }
+
+          <!-- ---------------------------------------------- documents / hard copies (checklist + upload) -->
+          @case ('files') {
+            <div class="span-all">
+              @if (form.holderId) {
+                <fs-doc-panel entityType="HOLDER" [entityId]="form.holderId" title="Documents and hard copies" />
+              } @else {
+                <div class="fs-empty" style="padding:28px 12px">
+                  <span class="ms">upload_file</span>
+                  <h4>{{ 'Save the unit holder first' | t }}</h4>
+                  <p>{{ 'Press Save: the holder is created and this tab opens for uploading the documents.' | t }}</p>
+                </div>
+              }
+            </div>
+          }
         }
         @if (uploading()) { <div class="span-all muted small"><span class="fs-spinner"></span> {{ 'Uploading...' | t }}</div> }
       </form>
@@ -785,7 +800,8 @@ export class HoldersComponent implements OnInit, OnDestroy {
       ...(t === 'COMPANY' ? [] : [{ key: 'references', label: 'References', icon: 'contacts' }]),
       { key: 'bank', label: 'Bank & tax', icon: 'account_balance' },
       { key: 'kyc', label: 'KYC & documents', icon: 'verified_user' },
-      { key: 'documents', label: t === 'COMPANY' ? 'Logo & signature' : 'Photo & signature', icon: 'badge' }
+      { key: 'documents', label: t === 'COMPANY' ? 'Logo & signature' : 'Photo & signature', icon: 'badge' },
+      { key: 'files', label: 'Document upload', icon: 'upload_file' }
     ];
     if (t === 'COMPANY') {
       return [
@@ -1183,7 +1199,15 @@ export class HoldersComponent implements OnInit, OnDestroy {
           .filter(x => (f.holderType === 'JOINT' ? x.role === 'JOINT' : f.holderType === 'COMPANY' ? x.role !== 'JOINT' : false))
           .map(x => ({ ...x, nid: clean(x.nid) }))
       };
-      await this.api.save('UNIT.HOLDER_SAVE', payload);
+      const res = await this.api.save<{ id: number | null }>('UNIT.HOLDER_SAVE', payload);
+      if (!f.holderId && res?.id) {
+        // a new holder stays open on the upload tab, so its documents can be added at once
+        this.form.holderId = res.id;
+        this.tab = 'files';
+        this.formTick.update(v => v + 1);
+        await this.load(true);
+        return;
+      }
       this.editing.set(false);
       await this.load(true);
     } finally {
