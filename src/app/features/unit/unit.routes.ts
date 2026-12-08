@@ -52,6 +52,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./agents.component').then(m => m.AgentsComponent)
       },
       {
+        path: 'commission', canActivate: [permGuard], data: { perm: 'UNIT.AGENT.VIEW', module: 'UNIT' }, title: 'Agent commission',
+        loadComponent: () => import('./commission.component').then(m => m.CommissionComponent)
+      },
+      {
         path: 'purchase', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Unit purchase',
         loadComponent: () => import('./purchase.component').then(m => m.PurchaseComponent)
       },
