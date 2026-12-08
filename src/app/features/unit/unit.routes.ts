@@ -18,7 +18,21 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./accounts.component').then(m => m.AccountsComponent)
       },
       {
-        path: 'transactions', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Transfers & transmission',
+        path: 'transactions', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT', types: ['TRANSFER', 'TRANSMISSION'] },
+        title: 'Transfer & transmission',
+        loadComponent: () => import('./unit-ops.component').then(m => m.UnitOpsComponent)
+      },
+      {
+        path: 'opening', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT', types: ['OPENING'] }, title: 'Opening balance',
+        loadComponent: () => import('./unit-ops.component').then(m => m.UnitOpsComponent)
+      },
+      {
+        path: 'cert-requests', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT', types: ['SPLIT', 'MERGE', 'REISSUE'] },
+        title: 'Certificate split / merge / re-issue',
+        loadComponent: () => import('./unit-ops.component').then(m => m.UnitOpsComponent)
+      },
+      {
+        path: 'unit-transactions', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Unit transactions',
         loadComponent: () => import('./transactions.component').then(m => m.TransactionsComponent)
       },
       {
