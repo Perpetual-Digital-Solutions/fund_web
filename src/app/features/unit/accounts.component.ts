@@ -15,6 +15,7 @@ import { DateInputComponent } from '../../shared/components/date-input.component
 import { DocPanelComponent } from '../../shared/workflow/doc-panel.component';
 import { DialogService } from '../../core/dialog.service';
 import { UnitLedgersComponent } from './unit-ledgers.component';
+import { RefTrackerComponent } from '../../shared/workflow/ref-tracker.component';
 import { Option } from '../../core/models';
 import { GridComponent, col } from '../../shared/components/grid.component';
 import { SelectComponent } from '../../shared/components/select.component';
@@ -75,7 +76,7 @@ const blankNominee = (): NomineeRow => ({
   selector: 'fs-unit-accounts',
   standalone: true,
   imports: [FormsModule, TranslatePipe, PageHeaderComponent, GridComponent, ModalComponent, FieldComponent, TabsComponent,
-            SelectComponent, DateInputComponent, StatusBadgeComponent, EmptyStateComponent, UnitLookupComponent, UnitStatementComponent, DocPanelComponent, UnitLedgersComponent],
+            SelectComponent, DateInputComponent, StatusBadgeComponent, EmptyStateComponent, UnitLookupComponent, UnitStatementComponent, DocPanelComponent, UnitLedgersComponent, RefTrackerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fs-page-header title="Accounts registration" subtitle="Investor accounts of unit holders in each open-end fund, under an agent or branch" icon="badge">
@@ -333,6 +334,7 @@ const blankNominee = (): NomineeRow => ({
 
         <div style="margin-top:16px">
           <fs-doc-panel entityType="ACCOUNT" [entityId]="d.accountId" title="Documents and hard copies" [showRequest]="true" />
+          <fs-ref-tracker refType="ACCOUNT" [refId]="d.accountId" />
         </div>
       }
       <div modal-footer>

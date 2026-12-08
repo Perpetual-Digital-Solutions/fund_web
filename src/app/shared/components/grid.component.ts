@@ -99,11 +99,11 @@ const PILL_TONES: Record<string, string> = {
   A: 'green', ACTIVE: 'green', APPROVED: 'green', POSTED: 'green', SENT: 'green', DONE: 'green', SUCCESS: 'green', OK: 'green',
   PAID: 'green', SETTLED: 'green', MATURED: 'green', RECEIVED: 'green', VERIFIED: 'green', PROCESSED: 'green', CREDITED: 'green', Y: 'green',
   TRIAL: 'blue', QUEUED: 'blue', READY: 'blue', VALIDATED: 'blue', RUNNING: 'blue', UPLOADED: 'blue', DECLARED: 'blue', BOOKED: 'blue', NEW: 'blue',
-  PENDING: 'amber', DRAFT: 'amber', PARTIAL: 'amber', RETRY: 'amber', DUP: 'amber', L: 'amber', EMPTY: 'amber',
+  PENDING: 'amber', DRAFT: 'amber', PARTIAL: 'amber', RETRY: 'amber', DUP: 'amber', L: 'amber', EMPTY: 'amber', P: 'amber',
   I: 'slate', INACTIVE: 'slate', CANCELLED: 'slate', REVERSED: 'slate', CLOSED: 'slate', ENCASHED: 'slate', IGNORED: 'slate', N: 'slate',
   ERROR: 'red', FAILED: 'red', REJECTED: 'red', EXPIRED: 'red', SUSPENDED: 'red'
 };
-const PILL_LABELS: Record<string, string> = { A: 'Active', I: 'Inactive', L: 'Locked', Y: 'Yes', N: 'No' };
+const PILL_LABELS: Record<string, string> = { A: 'Active', I: 'Inactive', L: 'Locked', Y: 'Yes', N: 'No', P: 'Waiting for approval' };
 
 export function statusPill(value: unknown): string {
   const v = String(value ?? '').toUpperCase();

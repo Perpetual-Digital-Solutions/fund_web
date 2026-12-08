@@ -94,12 +94,12 @@ const STATUS_TONES: Record<string, string> = {
   PROCESSED: 'green', Y: 'green',
   TRIAL: 'blue', QUEUED: 'blue', READY: 'blue', VALIDATED: 'blue', RUNNING: 'blue', UPLOADED: 'blue', DECLARED: 'blue',
   BOOKED: 'blue', NEW: 'blue', OPEN: 'blue', RENEWED: 'blue',
-  PENDING: 'amber', DRAFT: 'amber', PARTIAL: 'amber', RETRY: 'amber', DUP: 'amber', WARNING: 'amber', L: 'amber',
+  PENDING: 'amber', DRAFT: 'amber', PARTIAL: 'amber', RETRY: 'amber', DUP: 'amber', WARNING: 'amber', L: 'amber', P: 'amber',
   EMPTY: 'amber', LOCKED: 'amber', IGNORED: 'slate',
   I: 'slate', INACTIVE: 'slate', CANCELLED: 'slate', REVERSED: 'slate', CLOSED: 'slate', ENCASHED: 'slate', N: 'slate',
   ERROR: 'red', FAILED: 'red', REJECTED: 'red', EXPIRED: 'red', SUSPENDED: 'red'
 };
-const STATUS_LABELS: Record<string, string> = { A: 'Active', I: 'Inactive', L: 'Locked', Y: 'Yes', N: 'No' };
+const STATUS_LABELS: Record<string, string> = { A: 'Active', I: 'Inactive', L: 'Locked', Y: 'Yes', N: 'No', P: 'Waiting for approval' };
 
 /** Coloured status pill: <fs-status [value]="row.status" /> */
 @Component({
