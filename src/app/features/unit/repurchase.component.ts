@@ -27,6 +27,7 @@ interface Info {
   freeUnits: number; uncertUnits: number; wallet: number; rate: number | null; payeeName: string | null; payeeBank: string | null;
   payeeBranch: string | null; payeeAccountNo: string | null; payeeRoutingNo: string | null; bankAccountId: number | null;
   partialAllowed: 'Y' | 'N'; otpRequired: 'Y' | 'N'; agentName: string | null; branchName: string | null; certificates: CertAvail[];
+  payModes: string; defaultPayMode: string;
 }
 /** REPUR.LIST row */
 interface RepRow {
@@ -62,7 +63,7 @@ interface Line { certId: number; certNo: string; certUnits: number; pick: boolea
 
 const PAY_MODES: Option<string>[] = [
   { value: 'BEFTN', label: 'BEFTN' }, { value: 'NPSB', label: 'NPSB' }, { value: 'EFT', label: 'EFT' }, { value: 'RTGS', label: 'RTGS' },
-  { value: 'CHEQUE', label: 'Cheque' }, { value: 'PO', label: 'Pay order' }
+  { value: 'CHEQUE', label: 'Cheque' }, { value: 'PO', label: 'Pay order' }, { value: 'CASH', label: 'Cash' }, { value: 'MFS', label: 'Mobile banking' }
 ];
 const STATUS: Option<string>[] = [
   { value: 'PENDING', label: 'Waiting for approval' }, { value: 'SENT_BACK', label: 'Sent back' },
@@ -184,9 +185,15 @@ type Tab = 'open' | 'payment' | 'paid' | 'closed' | 'all' | 'fund';
           }
 
           <fs-field label="Request date" [required]="true"><fs-date name="requestDate" [(ngModel)]="form.requestDate" [max]="today" (ngModelChange)="accountChanged(true)" /></fs-field>
-          <fs-field label="Also pay back the wallet">
-            <label class="fs-switch"><input type="checkbox" name="wallet" [(ngModel)]="form.includeWallet" [disabled]="!(info()?.wallet ?? 0)" (ngModelChange)="tick.set(tick() + 1)" />{{ money(info()?.wallet ?? 0) }}</label>
+          <fs-field label="Fund withdraw from the wallet too">
+            <label class="fs-switch"><input type="checkbox" name="wallet" [(ngModel)]="form.includeWallet" [disabled]="!(info()?.wallet ?? 0)"
+                   (ngModelChange)="form.walletAmount = form.includeWallet ? (info()?.wallet ?? null) : null; tick.set(tick() + 1)" />{{ money(info()?.wallet ?? 0) }}</label>
           </fs-field>
+          @if (form.includeWallet) {
+            <fs-field label="Wallet amount to withdraw (Tk)">
+              <input class="fs-input num" type="number" min="0" [max]="info()?.wallet ?? 0" step="0.01" name="walletAmount" [(ngModel)]="form.walletAmount" (ngModelChange)="tick.set(tick() + 1)" />
+            </fs-field>
+          }
           <fs-field label="Payment mode" [required]="true">
             <fs-select name="payMode" [(ngModel)]="form.payMode" [options]="payModes()" [clearable]="false" [searchable]="false" />
           </fs-field>
@@ -370,6 +377,16 @@ type Tab = 'open' | 'payment' | 'paid' | 'closed' | 'all' | 'fund';
         <fs-field label="Fund request">
           <fs-select name="cMode" [(ngModel)]="cfg.mode" [options]="frModes()" [clearable]="false" [searchable]="false" [disabled]="!canAdmin" />
         </fs-field>
+        <div class="fs-section-title" style="margin-top:8px">{{ 'How unit holders can take the money (repurchase and wallet withdrawal)' | t }}</div>
+        <div class="fs-row" style="flex-wrap:wrap; gap:6px 16px">
+          @for (m of allModes(); track m.value) {
+            <label class="fs-switch"><input type="checkbox" [name]="'cm' + m.value" [checked]="cfg.modes.includes(m.value)" [disabled]="!canAdmin"
+                   (change)="toggleMode(m.value, $any($event.target).checked)" />{{ m.label }}</label>
+          }
+        </div>
+        <fs-field label="Default">
+          <fs-select name="cDef" [(ngModel)]="cfg.def" [options]="cfgDefaults()" [clearable]="false" [searchable]="false" [disabled]="!canAdmin" />
+        </fs-field>
       </div>
       @if (!canAdmin) { <p class="muted small">{{ 'Only the organisation admin can change the settings.' | t }}</p> }
       <div modal-footer>
@@ -397,7 +414,12 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
   readonly canAdmin = this.auth.hasPerm('ADMIN.ORG');
   readonly funds = registerFunds(this.ref);
   readonly fundOptions = fundOptionsOf(this.funds);
-  readonly payModes = tOptions(this.i18n, PAY_MODES);
+  readonly allModes = tOptions(this.i18n, PAY_MODES);
+  /** the modes the organisation allows (admin setting) */
+  readonly payModes = computed<Option<string>[]>(() => {
+    const allowed = (this.info()?.payModes ?? 'BEFTN,NPSB,CHEQUE,CASH').split(',');
+    return this.allModes().filter(o => allowed.includes(o.value));
+  });
   readonly frModes = tOptions(this.i18n, [{ value: 'AUTO', label: 'One request for each repurchase (automatic)' },
                                          { value: 'BATCH', label: 'Several repurchases together (made by hand)' }]);
   readonly tab = signal<Tab>('open');
@@ -427,7 +449,18 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
   rel = { date: todayIso() as string | null, ref: '' };
   batch = { fundId: null as number | null, remarks: '' };
   batchRows: (RepRow & { pick: boolean })[] = [];
-  cfg = { partial: true, otp: false, mode: 'AUTO' };
+  cfg = { partial: true, otp: false, mode: 'AUTO', modes: ['BEFTN', 'NPSB', 'CHEQUE', 'CASH'], def: 'BEFTN' };
+  readonly cfgTick = signal(0);
+  readonly cfgDefaults = computed<Option<string>[]>(() => {
+    this.cfgTick();
+    return this.allModes().filter(o => this.cfg.modes.includes(o.value));
+  });
+
+  toggleMode(m: string, on: boolean): void {
+    this.cfg.modes = on ? [...this.cfg.modes.filter(x => x !== m), m] : this.cfg.modes.filter(x => x !== m);
+    if (!this.cfg.modes.includes(this.cfg.def)) this.cfg.def = this.cfg.modes[0] ?? 'BEFTN';
+    this.cfgTick.update(v => v + 1);
+  }
   readonly today = todayIso();
   readonly qty = fmtQty;
   readonly money = fmtMoney;
@@ -458,7 +491,7 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
     if (!a) return null;
     const units = this.lines.filter(l => l.pick).reduce((s, l) => s + (toNum(l.units) ?? 0), 0) + (toNum(this.form.uncertUnits) ?? 0);
     const rate = a.rate ?? 0;
-    return { units, rate, amount: Math.round(units * rate * 100) / 100, wallet: this.form.includeWallet ? a.wallet : 0 };
+    return { units, rate, amount: Math.round(units * rate * 100) / 100, wallet: this.form.includeWallet ? (toNum(this.form.walletAmount) ?? 0) : 0 };
   });
 
   readonly batchTotal = computed(() => {
@@ -563,7 +596,7 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
   private blank() {
     return {
       repurchaseId: null as number | null, fundId: null as number | null, accountId: null as number | null,
-      requestDate: todayIso() as string | null, uncertUnits: null as number | null, includeWallet: false, payMode: 'BEFTN',
+      requestDate: todayIso() as string | null, uncertUnits: null as number | null, includeWallet: false, walletAmount: null as number | null, payMode: 'BEFTN',
       payeeName: '', payeeBank: '', payeeBranch: '', payeeAccountNo: '', payeeRoutingNo: '', bankAccountId: null as number | null,
       remarks: '', otpCode: ''
     };
@@ -581,7 +614,7 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
   async openCorrect(d: RepDetail): Promise<void> {
     this.form = {
       repurchaseId: d.repurchaseId, fundId: d.fundId, accountId: d.accountId, requestDate: d.requestDate?.slice(0, 10) ?? todayIso(),
-      uncertUnits: d.uncertUnits || null, includeWallet: d.includeWallet === 'Y', payMode: d.payMode, payeeName: d.payeeName ?? '',
+      uncertUnits: d.uncertUnits || null, includeWallet: d.includeWallet === 'Y', walletAmount: d.walletRefund || null, payMode: d.payMode, payeeName: d.payeeName ?? '',
       payeeBank: d.payeeBank ?? '', payeeBranch: d.payeeBranch ?? '', payeeAccountNo: d.payeeAccountNo ?? '',
       payeeRoutingNo: d.payeeRoutingNo ?? '', bankAccountId: d.bankAccountId, remarks: d.remarks ?? '', otpCode: ''
     };
@@ -632,6 +665,8 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
         f.bankAccountId = a.bankAccountId ?? f.bankAccountId;
         f.uncertUnits = null;
         f.includeWallet = false;
+        f.walletAmount = null;
+        f.payMode = a.defaultPayMode || 'BEFTN';
       }
     }
     this.info.set(a);
@@ -670,7 +705,8 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
       const res = await this.api.save<{ id: number }>('REPUR.SAVE', {
         repurchaseId: f.repurchaseId, accountId: f.accountId, requestDate: f.requestDate,
         lines: this.lines.filter(l => l.pick).map(l => ({ certId: l.certId, units: toNum(l.units) })),
-        uncertUnits: toNum(f.uncertUnits) ?? 0, includeWallet: f.includeWallet ? 'Y' : 'N', payMode: f.payMode,
+        uncertUnits: toNum(f.uncertUnits) ?? 0, includeWallet: f.includeWallet ? 'Y' : 'N',
+        walletAmount: f.includeWallet ? toNum(f.walletAmount) : null, payMode: f.payMode,
         payeeName: n(f.payeeName), payeeBank: n(f.payeeBank), payeeBranch: n(f.payeeBranch), payeeAccountNo: n(f.payeeAccountNo),
         payeeRoutingNo: n(f.payeeRoutingNo), bankAccountId: f.bankAccountId, otpCode: n(f.otpCode), remarks: n(f.remarks)
       });
@@ -785,15 +821,22 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
 
   // ---------------------------------------------------------------- settings
   async openConfig(): Promise<void> {
-    const c = await this.api.exec<{ partialAllowed: string; otpRequired: string; fundRequestMode: string }>('REPUR.CONFIG', {});
-    this.cfg = { partial: c.partialAllowed === 'Y', otp: c.otpRequired === 'Y', mode: c.fundRequestMode };
+    const c = await this.api.exec<{ partialAllowed: string; otpRequired: string; fundRequestMode: string; payModes: string; defaultPayMode: string }>('REPUR.CONFIG', {});
+    this.cfg = { partial: c.partialAllowed === 'Y', otp: c.otpRequired === 'Y', mode: c.fundRequestMode,
+                 modes: (c.payModes || 'BEFTN').split(',').filter(Boolean), def: c.defaultPayMode || 'BEFTN' };
+    this.cfgTick.update(v => v + 1);
     this.configOpen.set(true);
   }
 
   async saveConfig(): Promise<void> {
     this.busy.set(true);
     try {
-      await this.api.save('REPUR.CONFIG_SAVE', { partialAllowed: this.cfg.partial ? 'Y' : 'N', otpRequired: this.cfg.otp ? 'Y' : 'N', fundRequestMode: this.cfg.mode });
+      if (!this.cfg.modes.length) {
+        this.toast.error(this.i18n.t('Choose at least one payment mode'));
+        return;
+      }
+      await this.api.save('REPUR.CONFIG_SAVE', { partialAllowed: this.cfg.partial ? 'Y' : 'N', otpRequired: this.cfg.otp ? 'Y' : 'N',
+                                                 fundRequestMode: this.cfg.mode, payModes: this.cfg.modes.join(','), defaultPayMode: this.cfg.def });
       this.configOpen.set(false);
     } finally {
       this.busy.set(false);

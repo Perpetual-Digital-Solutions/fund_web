@@ -46,6 +46,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./repurchase.component').then(m => m.RepurchaseComponent)
       },
       {
+        path: 'withdraw', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Wallet withdrawal',
+        loadComponent: () => import('./withdraw.component').then(m => m.WithdrawComponent)
+      },
+      {
         path: 'certificates', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Unit certificates',
         loadComponent: () => import('./certificates.component').then(m => m.CertificatesComponent)
       },

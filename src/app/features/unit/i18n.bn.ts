@@ -891,5 +891,26 @@ export const BN_UNIT: Record<string, string> = {
   'No repurchase price is declared for this date': 'এই তারিখের পুনঃক্রয় মূল্য ঘোষণা করা হয়নি',
   'Enter the bank reference / transaction id': 'ব্যাংক রেফারেন্স / লেনদেন আইডি দিন',
   'Why is the fund request cancelled?': 'ফান্ড রিকোয়েস্ট কেন বাতিল হচ্ছে?',
-  'Choose the approved repurchases to ask money for': 'যে অনুমোদিত পুনঃক্রয়ের টাকা চাইবেন সেগুলো বাছুন'
+  'Choose the approved repurchases to ask money for': 'যে অনুমোদিত পুনঃক্রয়ের টাকা চাইবেন সেগুলো বাছুন',
+
+  // ---- wallet withdrawal, payment modes
+  'Wallet withdrawal': 'ওয়ালেট উত্তোলন',
+  'An investor takes money from the wallet; verify, audit, approval and payment': 'বিনিয়োগকারী ওয়ালেট থেকে টাকা তোলেন; যাচাই, অডিট, অনুমোদন ও পরিশোধ',
+  'New withdrawal': 'নতুন উত্তোলন',
+  'Withdrawal no, reg. no or name': 'উত্তোলন নং, রেজি. নং বা নাম',
+  'Correct withdrawal': 'উত্তোলন সংশোধন',
+  'Wallet money that can be withdrawn': 'তোলা যাবে এমন ওয়ালেটের টাকা',
+  'Amount to withdraw (Tk)': 'উত্তোলনের পরিমাণ (টাকা)',
+  'How the money is taken': 'টাকা কীভাবে নেবেন',
+  'Pay to': 'যাকে পরিশোধ',
+  'Bank reference / cheque no.': 'ব্যাংক রেফারেন্স / চেক নং',
+  'Approved, waiting for payment': 'অনুমোদিত, পরিশোধের অপেক্ষায়',
+  'Withdrawal no': 'উত্তোলন নং',
+  'Enter the amount to withdraw': 'উত্তোলনের পরিমাণ দিন',
+  'The amount is more than the wallet money': 'পরিমাণ ওয়ালেটের টাকার চেয়ে বেশি',
+  'Fund withdraw from the wallet too': 'ওয়ালেট থেকেও ফান্ড উইথড্র',
+  'Wallet amount to withdraw (Tk)': 'ওয়ালেট থেকে তোলার পরিমাণ (টাকা)',
+  'How unit holders can take the money (repurchase and wallet withdrawal)': 'ইউনিট হোল্ডার কীভাবে টাকা নিতে পারবেন (পুনঃক্রয় ও ওয়ালেট উত্তোলন)',
+  'Default': 'ডিফল্ট',
+  'Choose at least one payment mode': 'অন্তত একটি পরিশোধের মাধ্যম বাছুন'
 };
