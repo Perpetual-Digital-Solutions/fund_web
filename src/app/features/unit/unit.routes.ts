@@ -18,7 +18,7 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./accounts.component').then(m => m.AccountsComponent)
       },
       {
-        path: 'transactions', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Repurchase & transfers',
+        path: 'transactions', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Transfers & transmission',
         loadComponent: () => import('./transactions.component').then(m => m.TransactionsComponent)
       },
       {
@@ -40,6 +40,10 @@ export const ROUTES: Routes = [
       {
         path: 'purchase', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Unit purchase',
         loadComponent: () => import('./purchase.component').then(m => m.PurchaseComponent)
+      },
+      {
+        path: 'repurchase', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Unit repurchase',
+        loadComponent: () => import('./repurchase.component').then(m => m.RepurchaseComponent)
       },
       {
         path: 'certificates', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Unit certificates',
