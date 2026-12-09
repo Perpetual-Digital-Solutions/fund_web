@@ -246,5 +246,8 @@ export const BN_COMMON: Record<string, string> = {
   'Head office': 'প্রধান কার্যালয়',
   'Welcome': 'স্বাগতম',
   'Use the menu on the left to start': 'শুরু করতে বাঁ দিকের মেনু ব্যবহার করুন',
-  'GL codes & mapping': 'GL কোড ও ম্যাপিং'
+  'GL codes & mapping': 'GL কোড ও ম্যাপিং',
+  'My agent': 'আমার এজেন্ট',
+  'My branch': 'আমার শাখা',
+  'Overall (whole organisation)': 'সামগ্রিক (পুরো প্রতিষ্ঠান)'
 };

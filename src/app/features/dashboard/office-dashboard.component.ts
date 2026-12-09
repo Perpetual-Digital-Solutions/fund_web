@@ -57,7 +57,15 @@ const KIND: Record<string, string> = { PURCHASE: 'Purchase', REPURCHASE: 'Repurc
     }
     @if (data(); as d) {
       @if (!embedded) {
-        <div style="margin-bottom:10px"><span class="office-tag"><span class="ms">{{ icon() }}</span>{{ officeText(d.office) }}</span></div>
+        <div class="fs-row" style="margin-bottom:10px;gap:12px">
+          <span class="office-tag"><span class="ms">{{ icon() }}</span>{{ officeText(d.office) }}</span>
+          @if (d.office.officeType !== 'HO') {
+            <div class="fs-pill-tabs">
+              <button type="button" [class.active]="scope() === 'MINE'" (click)="setScope('MINE')">{{ myLabel() | t }}</button>
+              <button type="button" [class.active]="scope() === 'ALL'" (click)="setScope('ALL')">{{ 'Overall (whole organisation)' | t }}</button>
+            </div>
+          }
+        </div>
       }
       <div class="fs-stats">
         <fs-stat label="Investors' accounts" [value]="d.kpi.accounts" icon="groups" tone="blue"
@@ -70,7 +78,7 @@ const KIND: Record<string, string> = { PURCHASE: 'Purchase', REPURCHASE: 'Repurc
                  [hint]="d.kpi.repurchaseMonth.count + ' ' + ('request(s)' | t) + ' · ' + ('Wallet withdrawal' | t) + ' ' + short(d.kpi.withdrawMonth.amount)" />
         <fs-stat label="Holdings at today's price" [value]="short(totalValue())" icon="account_balance_wallet" tone="slate"
                  [hint]="qty(totalUnits()) + ' ' + ('units' | t)" />
-        @if (d.commission; as c) {
+        @if (scope() === 'MINE' && d.commission; as c) {
           <fs-stat label="Commission this month" [value]="short(c.month)" icon="payments" tone="green"
                    [hint]="('Not billed' | t) + ' ' + money(c.accrued) + ' · ' + ('Billed, unpaid' | t) + ' ' + money(c.billedUnpaid)" />
         }
@@ -132,10 +140,10 @@ const KIND: Record<string, string> = { PURCHASE: 'Purchase', REPURCHASE: 'Repurc
 
       @if (d.parts.length) {
         <div style="height:14px"></div>
-        <fs-card [title]="d.office.officeType === 'HO' ? 'Business by agent (this month)' : 'Business by branch (this month)'" icon="hub" [flush]="true">
+        <fs-card [title]="byAgent() ? 'Business by agent (this month)' : 'Business by branch (this month)'" icon="hub" [flush]="true">
           <div class="fs-table-wrap">
             <table class="fs-table">
-              <thead><tr><th>{{ (d.office.officeType === 'HO' ? 'Agent' : 'Branch') | t }}</th><th class="num">{{ 'Accounts' | t }}</th>
+              <thead><tr><th>{{ (byAgent() ? 'Agent' : 'Branch') | t }}</th><th class="num">{{ 'Accounts' | t }}</th>
                          <th class="num">{{ 'Sales' | t }}</th><th class="num">{{ 'Repurchase' | t }}</th></tr></thead>
               <tbody>
                 @for (p of d.parts; track p.id) {
@@ -182,6 +190,14 @@ export class OfficeDashboardComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
 
   readonly data = signal<OfficeDash | null>(null);
+  readonly scope = signal<'MINE' | 'ALL'>('MINE');
+  readonly myLabel = computed(() => this.data()?.office.officeType === 'AGENT' ? 'My agent' : 'My branch');
+
+  setScope(s: 'MINE' | 'ALL'): void {
+    if (this.scope() === s) return;
+    this.scope.set(s);
+    void this.load();
+  }
   readonly failed = signal(false);
   readonly money = (v: unknown) => fmtMoney(v);
   readonly short = (v: unknown) => fmtShort(toNum(v) ?? 0);
@@ -190,6 +206,7 @@ export class OfficeDashboardComponent implements OnInit, OnDestroy {
   readonly date = (v: unknown) => fmtDate(v);
   kind(k: string): string { return KIND[k] ?? k; }
 
+  readonly byAgent = computed(() => this.data()?.office.officeType === 'HO' || this.scope() === 'ALL');
   readonly totalValue = computed(() => (this.data()?.funds ?? []).reduce((a, f) => a + (toNum(f.value) ?? 0), 0));
   readonly totalUnits = computed(() => (this.data()?.funds ?? []).reduce((a, f) => a + (toNum(f.units) ?? 0), 0));
   readonly icon = computed(() => ({ HO: 'domain', AGENT: 'storefront', BRANCH: 'store' }[this.data()?.office.officeType ?? 'HO']));
@@ -236,7 +253,7 @@ export class OfficeDashboardComponent implements OnInit, OnDestroy {
 
   async load(quiet = false): Promise<void> {
     try {
-      this.data.set(await this.api.exec<OfficeDash>('DASH.OFFICE', {}, { silent: quiet || this.embedded }));
+      this.data.set(await this.api.exec<OfficeDash>('DASH.OFFICE', { scope: this.scope() }, { silent: quiet || this.embedded }));
       this.failed.set(false);
     } catch {
       this.failed.set(true);

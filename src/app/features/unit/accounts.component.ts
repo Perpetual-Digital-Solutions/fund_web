@@ -523,6 +523,8 @@ export class AccountsComponent implements OnInit, OnDestroy {
     { value: '-', label: 'Dash ( - )' }, { value: '/', label: 'Slash ( / )' }, { value: '.', label: 'Dot ( . )' }, { value: 'NONE', label: 'None' }
   ]);
   fBranch: string | null = null;
+  /** office of the signed-in user (DASH.MY_OFFICE): the list starts with his own accounts, "All" shows the whole organisation */
+  myOffice: { officeType: 'HO' | 'AGENT' | 'BRANCH'; agentId?: number | null; branchId?: number | null } | null = null;
   qb = { branchName: '', branchCode: '', district: '', phone: '', managerName: '', address: '' };
   ruleForm: RegNoRule | null = null;
 
@@ -642,7 +644,7 @@ export class AccountsComponent implements OnInit, OnDestroy {
   ]);
 
   ngOnInit(): void {
-    void this.load();
+    void this.start();
     void this.loadAgents();
     void this.loadRule();
     this.sub = this.realtime.changes$.subscribe(ch => {
@@ -654,6 +656,16 @@ export class AccountsComponent implements OnInit, OnDestroy {
     if (accountId) void this.view(accountId);
     else if (holderId) void this.edit(null, { holderId, holderName: q.get('holderName') });
     if (accountId || holderId) void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+  }
+
+  private async start(): Promise<void> {
+    try {
+      this.myOffice = await this.api.exec('DASH.MY_OFFICE', {}, { silent: true });
+      const o = this.myOffice;
+      if (o?.officeType === 'BRANCH' && o.branchId) this.fBranch = `B:${o.branchId}`;
+      else if (o?.officeType === 'AGENT' && o.agentId) this.fBranch = `A:${o.agentId}`;
+    } catch { /* head office */ }
+    await this.load();
   }
 
   ngOnDestroy(): void {
@@ -712,10 +724,17 @@ export class AccountsComponent implements OnInit, OnDestroy {
     if (id) {
       this.fill(await this.api.exec<AccountDetail>('UNIT.ACCOUNT_GET', { accountId: id }));
     } else {
+      // a new account belongs to the office of the user: his branch, his agent, or the head office
       const ho = this.agents().find(a => a.isHeadOffice === 'Y');
+      const off = this.myOffice;
+      const mine = off?.officeType === 'BRANCH' ? this.agents().find(a => a.branches.some(b => b.branchId === off.branchId))
+        : off?.officeType === 'AGENT' ? this.agents().find(a => a.agentId === off.agentId) : null;
+      const ag = mine ?? ho;
+      const br = off?.officeType === 'BRANCH' ? off.branchId
+        : ag?.branches.find(b => b.isHeadOffice === 'Y')?.branchId ?? (ag?.branches.length === 1 ? ag.branches[0].branchId : ag === ho ? ho?.branches[0]?.branchId : null);
       this.form = { ...EMPTY, nominees: [], fundId: this.fundId ?? (this.funds().length === 1 ? this.funds()[0].fundId : null),
                     openDate: todayIso(), holderId: preset?.holderId ?? null,
-                    agentId: ho?.agentId ?? null, branchId: ho?.branches.find(b => b.isHeadOffice === 'Y')?.branchId ?? ho?.branches[0]?.branchId ?? null };
+                    agentId: ag?.agentId ?? null, branchId: br ?? null };
       this.holderDisplay = preset?.holderName ?? null;
       this.jointDisplay = null;
     }
