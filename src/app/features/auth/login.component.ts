@@ -54,6 +54,10 @@ import { ToastService } from '../../core/toast.service';
           <div class="fs-auth-alt">
             {{ 'New to QuickTrade?' | t }} <a class="fs-link" routerLink="/register">{{ 'Start free trial' | t }}</a>
           </div>
+          <div class="fs-auth-alt">
+            <a class="fs-link" routerLink="/holder-signup">{{ 'Unit holder? Create your login' | t }}</a> ·
+            <a class="fs-link" routerLink="/agent-apply">{{ 'Become a selling agent' | t }}</a>
+          </div>
         </form>
       </section>
     </div>

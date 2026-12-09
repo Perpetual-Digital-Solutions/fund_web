@@ -26,7 +26,7 @@ export interface ProfileUser {
   email?: string;
   mobile?: string;
   designation?: string;
-  userType: 'SUPER' | 'ADMIN' | 'USER';
+  userType: 'SUPER' | 'ADMIN' | 'USER' | 'HOLDER';
   lang: 'en' | 'bn';
   mustChangePwd: 'Y' | 'N';
   allFunds: 'Y' | 'N';

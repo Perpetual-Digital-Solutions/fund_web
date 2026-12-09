@@ -18,10 +18,12 @@ export const authGuard: CanActivateFn = async (_route, state) => {
 };
 
 /** Organisation workspace (not the platform console). */
-export const orgGuard: CanActivateFn = () => {
+export const orgGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (auth.isSuper()) return router.createUrlTree(['/super/dashboard']);
+  // a unit holder only has the investor portal
+  if (auth.isHolder() && !state.url.startsWith('/portal')) return router.createUrlTree(['/portal']);
   return true;
 };
 

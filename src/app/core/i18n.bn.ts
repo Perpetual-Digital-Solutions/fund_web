@@ -194,5 +194,7 @@ export const BN_COMMON: Record<string, string> = {
   'Unit holder saved; it is active after the approval steps': 'ইউনিট হোল্ডার সংরক্ষিত; অনুমোদনের ধাপ শেষে সক্রিয় হবে',
   'The change is sent for approval; it is applied after the approval steps': 'পরিবর্তন অনুমোদনের জন্য পাঠানো হয়েছে; অনুমোদনের পরে কার্যকর হবে',
   'Corrected. Resubmit it from its tracking.': 'সংশোধিত। ট্র্যাকিং থেকে আবার জমা দিন।',
-  'Account saved; it can be used after the approval steps': 'হিসাব সংরক্ষিত; অনুমোদনের পরে ব্যবহার করা যাবে'
+  'Account saved; it can be used after the approval steps': 'হিসাব সংরক্ষিত; অনুমোদনের পরে ব্যবহার করা যাবে',
+  'Unit holder? Create your login': 'ইউনিট হোল্ডার? লগইন তৈরি করুন',
+  'Become a selling agent': 'বিক্রয় এজেন্ট হতে আবেদন করুন'
 };

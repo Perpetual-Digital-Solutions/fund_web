@@ -27,13 +27,17 @@ export class AuthService {
   readonly org = computed(() => this.profile()?.org ?? null);
   readonly isSuper = computed(() => this.profile()?.user.userType === 'SUPER');
   readonly isAdmin = computed(() => this.profile()?.user.userType === 'ADMIN');
+  /** a unit holder signed in to the investor portal */
+  readonly isHolder = computed(() => this.profile()?.user.userType === 'HOLDER');
   readonly funds = computed<FundRef[]>(() => this.profile()?.funds ?? []);
   readonly isImpersonating = computed(() => !!this.profile()?.user.impersonatorId);
   private permSet = computed(() => new Set(this.profile()?.permissions ?? []));
 
   /** menus as a tree (the database already removed what the user may not see) */
   readonly menuTree = computed<MenuItem[]>(() => {
-    const flat = this.profile()?.menus ?? [];
+    // a unit holder sees only the investor portal; the staff do not see the portal menus
+    const holder = this.isHolder();
+    const flat = (this.profile()?.menus ?? []).filter(m => (m.code ?? '').startsWith('PORTAL') === holder);
     const byId = new Map<number, MenuItem>();
     flat.forEach(m => byId.set(m.menuId, { ...m, children: [] }));
     const roots: MenuItem[] = [];
