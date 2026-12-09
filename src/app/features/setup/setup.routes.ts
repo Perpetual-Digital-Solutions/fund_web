@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { permGuard } from '../../core/guards';
 import { provideTranslations } from '../../core/i18n.service';
+import { BN_GL } from '../gl/i18n.bn';
 import { BN_SETUP } from './i18n.bn';
 
 export const ROUTES: Routes = [
@@ -9,6 +10,11 @@ export const ROUTES: Routes = [
     providers: [provideTranslations(BN_SETUP)],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'funds' },
+      {
+        path: 'gl-mapping', canActivate: [permGuard], data: { perm: 'SETUP.GL.EDIT' }, title: 'GL codes & mapping',
+        providers: [provideTranslations(BN_GL)],
+        loadComponent: () => import('../gl/mapping.component').then(m => m.GlMappingComponent)
+      },
       {
         path: 'checklist', canActivate: [permGuard], data: { perm: 'SETUP.FUND.VIEW' }, title: 'Setup checklist',
         loadComponent: () => import('./checklist.component').then(m => m.ChecklistComponent)

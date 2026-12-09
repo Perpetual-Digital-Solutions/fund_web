@@ -378,5 +378,12 @@ export const BN_ADMIN: Record<string, string> = {
   'Add step': 'ধাপ যোগ করুন',
   'Use standard steps': 'স্ট্যান্ডার্ড ধাপ ব্যবহার করুন',
   'Step {n}: enter the name and who does it': 'ধাপ {n}: নাম ও কে করবেন তা দিন',
-  'Remove your changes to "{flow}" and use the standard steps again?': '"{flow}" এর পরিবর্তন মুছে আবার স্ট্যান্ডার্ড ধাপ ব্যবহার করবেন?'
+  'Remove your changes to "{flow}" and use the standard steps again?': '"{flow}" এর পরিবর্তন মুছে আবার স্ট্যান্ডার্ড ধাপ ব্যবহার করবেন?',
+  'Office': 'অফিস',
+  'Head office sees the whole organisation; an agent or branch user sees the business of that agent / branch': 'প্রধান কার্যালয় পুরো প্রতিষ্ঠান দেখে; এজেন্ট বা শাখার ব্যবহারকারী সেই এজেন্ট / শাখার ব্যবসা দেখে',
+  'Head office': 'প্রধান কার্যালয়',
+  'Agent': 'এজেন্ট',
+  'Branch': 'শাখা',
+  'Select the agent of this user': 'এই ব্যবহারকারীর এজেন্ট বাছুন',
+  'Select the branch of this user': 'এই ব্যবহারকারীর শাখা বাছুন'
 };

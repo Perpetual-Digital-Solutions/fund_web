@@ -26,14 +26,18 @@ interface UserForm {
   userId: number | null; username: string; fullName: string; email: string | null; mobile: string | null;
   designation: string | null; userType: 'ADMIN' | 'USER'; allFunds: 'Y' | 'N'; roleIds: number[]; fundIds: number[];
   status?: string; mustChangePwd?: string; lastLoginAt?: string;
+  officeType?: 'HO' | 'AGENT' | 'BRANCH'; agentId?: number | null; branchId?: number | null;
 }
+
+/** USER.OFFICE_OPTIONS */
+interface OfficeOptions { agents: { value: number; label: string }[]; branches: { value: number; label: string }[] }
 
 /** Row of ROLE.LIST (only what this screen needs) */
 interface RoleRef { roleId: number; roleCode: string; roleName: string; description?: string; status: string; isSystem: string }
 
 const EMPTY: UserForm = {
   userId: null, username: '', fullName: '', email: null, mobile: null, designation: null, userType: 'USER', allFunds: 'Y',
-  roleIds: [], fundIds: []
+  roleIds: [], fundIds: [], officeType: 'HO', agentId: null, branchId: null
 };
 
 /** Organisation users: profile, administrator or role-based access, fund access, activation and password resets. */
@@ -106,6 +110,21 @@ const EMPTY: UserForm = {
             </div>
           }
         </div>
+
+        <fs-field label="Office" hint="Head office sees the whole organisation; an agent or branch user sees the business of that agent / branch">
+          <fs-select name="officeType" [(ngModel)]="form.officeType" [options]="officeTypes()" [clearable]="false" [searchable]="false" />
+        </fs-field>
+        @if (form.officeType === 'AGENT') {
+          <fs-field label="Agent" [required]="true" class="span-2">
+            <fs-select name="agentId" [(ngModel)]="form.agentId" [options]="offices().agents" />
+          </fs-field>
+        } @else if (form.officeType === 'BRANCH') {
+          <fs-field label="Branch" [required]="true" class="span-2">
+            <fs-select name="branchId" [(ngModel)]="form.branchId" [options]="offices().branches" />
+          </fs-field>
+        } @else {
+          <div class="span-2"></div>
+        }
 
         <fs-field label="Fund access">
           <div class="fs-pill-tabs">
@@ -197,6 +216,17 @@ export class UsersComponent implements OnInit, OnDestroy {
   private searchTimer?: ReturnType<typeof setTimeout>;
 
   readonly pageSize = 50;
+  readonly offices = signal<OfficeOptions>({ agents: [], branches: [] });
+  readonly officeTypes = computed(() => {
+    this.i18n.lang();
+    return [{ value: 'HO', label: this.i18n.t('Head office') }, { value: 'AGENT', label: this.i18n.t('Agent') },
+            { value: 'BRANCH', label: this.i18n.t('Branch') }];
+  });
+
+  private async loadOffices(): Promise<void> {
+    try { this.offices.set((await this.api.exec<OfficeOptions>('USER.OFFICE_OPTIONS', {}, { silent: true })) ?? { agents: [], branches: [] }); }
+    catch { /* no agents yet */ }
+  }
   readonly rows = signal<UserRow[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
@@ -330,9 +360,13 @@ export class UsersComponent implements OnInit, OnDestroy {
   }
 
   async open(id: number | null): Promise<void> {
+    void this.loadOffices();
     if (id) {
-      const u = await this.api.exec<UserForm>('USER.GET', { userId: id });
-      this.form = { ...EMPTY, ...u, roleIds: u.roleIds ?? [], fundIds: u.fundIds ?? [] };
+      const [u, off] = await Promise.all([
+        this.api.exec<UserForm>('USER.GET', { userId: id }),
+        this.api.exec<Pick<UserForm, 'officeType' | 'agentId' | 'branchId'>>('USER.OFFICE_GET', { userId: id }, { silent: true }).catch(() => null)
+      ]);
+      this.form = { ...EMPTY, ...u, ...(off ?? {}), roleIds: u.roleIds ?? [], fundIds: u.fundIds ?? [] };
     } else {
       this.form = { ...EMPTY, roleIds: [], fundIds: [] };
       this.password = generatePassword();
@@ -354,7 +388,13 @@ export class UsersComponent implements OnInit, OnDestroy {
         fundIds: f.allFunds === 'N' ? f.fundIds : []
       };
       if (!f.userId) payload['password'] = this.password;
-      await this.api.save('USER.SAVE', payload);
+      if (f.officeType === 'AGENT' && !f.agentId) { this.toast.error(this.t('Select the agent of this user')); return; }
+      if (f.officeType === 'BRANCH' && !f.branchId) { this.toast.error(this.t('Select the branch of this user')); return; }
+      const r = await this.api.save<{ id?: number }>('USER.SAVE', payload);
+      const uid = f.userId ?? r?.id ?? null;
+      if (uid) {
+        await this.api.exec('USER.OFFICE_SAVE', { userId: uid, officeType: f.officeType ?? 'HO', agentId: f.agentId, branchId: f.branchId });
+      }
       this.editing.set(false);
       if (!f.userId) this.credentials.set({ fullName: f.fullName, username: payload['username'] as string, password: this.password });
       this.password = '';

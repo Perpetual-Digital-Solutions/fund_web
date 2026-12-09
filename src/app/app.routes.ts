@@ -32,7 +32,7 @@ export const routes: Routes = [
         canActivateChild: [subscriptionGuard],
         children: [
           { path: 'portal', loadChildren: () => import('./features/portal/portal.routes').then(m => m.ROUTES) },
-          { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent), title: 'Dashboard' },
+          { path: 'dashboard', loadComponent: () => import('./features/dashboard/home.component').then(m => m.HomeComponent), title: 'Dashboard' },
           { path: 'trading', loadChildren: () => import('./features/trading/trading.routes').then(m => m.ROUTES) },
           { path: 'fi', loadChildren: () => import('./features/fi/fi.routes').then(m => m.ROUTES) },
           { path: 'nav', loadChildren: () => import('./features/nav/nav.routes').then(m => m.ROUTES) },
