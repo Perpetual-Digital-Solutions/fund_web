@@ -136,6 +136,10 @@ const RESULT_HEAD = ['SL', 'SIP No', 'Reg No', 'Account Name', 'Bank', 'Branch',
               <span class="ms">playlist_add</span>{{ 'Make the bank debit list' | t }}</button>
           </div>
         }
+        <div class="acts">
+          <button class="fs-btn" type="button" (click)="blankList()"><span class="ms">download</span>{{ 'Blank template: list for the bank' | t }}</button>
+          <button class="fs-btn" type="button" (click)="blankResult()"><span class="ms">download</span>{{ 'Blank template: result from the bank' | t }}</button>
+        </div>
         <fs-grid [rows]="batches()" [columns]="batchCols()" rowId="batchId" exportName="sip-debit-lists" [totals]="['amount', 'okAmount']"
                  (rowClick)="openBatch($event.batchId)" />
       }
@@ -609,6 +613,34 @@ export class SipComponent implements OnInit, OnDestroy {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Debit list');
     XLSX.writeFile(wb, `${b.batchNo}-debit-list.xlsx`);
+  }
+
+  /** blank templates (with one sample line) to agree the format with a bank before the first list */
+  async blankList(): Promise<void> {
+    const XLSX = await import('xlsx');
+    const head = ['SL', 'SIP No', 'Reg No', 'Account Name', 'Bank', 'Branch', 'Routing No', 'Account No', 'Amount', 'Debit From', 'Debit To', 'Credit To Account'];
+    const ws = XLSX.utils.aoa_to_sheet([head, [1, 'SIP-2026-000001', 'R-10001', 'Account holder name', 'Bank name', 'Branch', '123456789', '0000000000000', 1000,
+                                                '05/01/2027', '10/01/2027', 'Fund account no.']]);
+    ws['!cols'] = [6, 18, 14, 28, 22, 18, 12, 20, 12, 12, 12, 20].map(w => ({ wch: w }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Debit list');
+    XLSX.writeFile(wb, 'SIP_Bank_Debit_List_Template.xlsx');
+  }
+
+  async blankResult(): Promise<void> {
+    const XLSX = await import('xlsx');
+    const ws = XLSX.utils.aoa_to_sheet([RESULT_HEAD,
+      [1, 'SIP-2026-000001', 'R-10001', 'Account holder name', 'Bank name', 'Branch', '123456789', '0000000000000', 1000, 'SUCCESS', 1000, 'BK-REF-1', '', '07/01/2027'],
+      [2, 'SIP-2026-000002', 'R-10002', 'Account holder name', 'Bank name', 'Branch', '123456789', '0000000000000', 2000, 'FAILED', '', '', 'Insufficient balance', '07/01/2027']]);
+    ws['!cols'] = [6, 18, 14, 28, 22, 18, 12, 20, 12, 12, 14, 16, 30, 12].map(w => ({ wch: w }));
+    const help = XLSX.utils.aoa_to_sheet([['How to fill in'], ['Status: SUCCESS when the money was taken, FAILED when not.'],
+      ['Debited Amount: the money taken (empty = the amount asked).'], ['Bank Ref: the bank\'s reference of the debit.'],
+      ['Reason: why it failed (insufficient balance, account closed, ...).'], ['Debit Date: DD/MM/YYYY.'],
+      ['Lines are matched by SIP No (or by Account No when SIP No is empty); columns are found by their names.']]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Result');
+    XLSX.utils.book_append_sheet(wb, help, 'How to fill');
+    XLSX.writeFile(wb, 'SIP_Bank_Result_Template.xlsx');
   }
 
   /** the template the bank fills in: one line per SIP of the list, Status = SUCCESS or FAILED */
