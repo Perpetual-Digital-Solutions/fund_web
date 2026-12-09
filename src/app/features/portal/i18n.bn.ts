@@ -143,5 +143,17 @@ export const BN_PORTAL: Record<string, string> = {
   'Dividend option': 'লভ্যাংশের ধরন',
   'Open date': 'হিসাব খোলার তারিখ',
   'Account': 'হিসাব',
-  'Refresh': 'রিফ্রেশ'
+  'Refresh': 'রিফ্রেশ',
+  'Dividends': 'লভ্যাংশ',
+  'Year': 'বছর',
+  'Record date': 'রেকর্ড তারিখ',
+  'Gross': 'মোট',
+  'Tax': 'কর',
+  'Reinvested units': 'পুনর্বিনিয়োগকৃত ইউনিট',
+  'Cash': 'নগদ',
+  'Payment': 'পরিশোধ',
+  'To pay': 'পরিশোধ বাকি',
+  'Paid': 'পরিশোধিত',
+  'Returned by the bank': 'ব্যাংক ফেরত দিয়েছে',
+  'Held': 'স্থগিত'
 };

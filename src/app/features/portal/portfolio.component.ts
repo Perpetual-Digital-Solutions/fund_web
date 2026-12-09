@@ -108,6 +108,26 @@ const DEPOSIT_MODES = [
       }
     </div>
 
+    @if (divs().length) {
+      <fs-card title="Dividends" icon="paid" style="margin-top:14px">
+        <div class="fs-table-wrap">
+          <table class="fs-table">
+            <thead><tr><th>{{ 'Fund' | t }}</th><th>{{ 'Registration no.' | t }}</th><th>{{ 'Year' | t }}</th><th>{{ 'Record date' | t }}</th>
+                       <th class="num">{{ 'Units' | t }}</th><th class="num">{{ 'Gross' | t }}</th><th class="num">{{ 'Tax' | t }}</th>
+                       <th class="num">{{ 'Reinvested units' | t }}</th><th class="num">{{ 'Cash' | t }}</th><th>{{ 'Payment' | t }}</th></tr></thead>
+            <tbody>
+              @for (v of divs(); track $index) {
+                <tr><td>{{ v['fundName'] }}</td><td>{{ v['regNo'] }}</td><td>{{ v['fiscalYear'] }} ({{ v['rate'] }}%)</td><td>{{ date(v['recordDate']) }}</td>
+                    <td class="num">{{ qty(v['units']) }}</td><td class="num">{{ money(v['gross']) }}</td><td class="num">{{ money(v['tax']) }}</td>
+                    <td class="num">{{ qty(v['cipUnits']) }}</td><td class="num">{{ money(v['cash']) }}</td>
+                    <td>@if (v['cash'] > 0) { {{ payWord(v['payStatus']) | t }} @if (v['paidDate']) { · {{ date(v['paidDate']) }} } }</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </fs-card>
+    }
+
     <!-- ledgers -->
     <fs-modal [open]="!!ledgerAcc()" [title]="'Unit ledger'" [subtitle]="ledgerAcc()?.regNo" size="xl" (closed)="ledgerAcc.set(null)">
       <fs-tabs [tabs]="ledgerTabs" [active]="ledgerTab()" (activeChange)="ledgerTab.set($event)" />
@@ -245,6 +265,7 @@ export class PortfolioComponent implements OnInit {
   readonly i18n = inject(I18nService);
 
   readonly me = signal<PortalMe | null>(null);
+  readonly divs = signal<Record<string, any>[]>([]);
   readonly busy = signal(false);
   readonly certsOpen = signal<number | null>(null);
   readonly totals = computed(() => {
@@ -294,7 +315,12 @@ export class PortfolioComponent implements OnInit {
   }
 
   async load(): Promise<void> {
-    this.me.set(await this.api.exec<PortalMe>('PORTAL.ME', {}));
+    const [me, divs] = await Promise.all([
+      this.api.exec<PortalMe>('PORTAL.ME', {}),
+      this.api.exec<Record<string, any>[]>('PORTAL.DIVIDENDS', {}, { silent: true }).catch(() => [])
+    ]);
+    this.me.set(me);
+    this.divs.set(divs ?? []);
   }
 
   name(): string {
@@ -308,6 +334,7 @@ export class PortfolioComponent implements OnInit {
   price(v: unknown): string { return fmtPrice4(v); }
   date(v: unknown): string { return fmtDate(v); }
   payLabel(m: string): string { return PAYOUT_LABELS[m] ?? m; }
+  payWord(s: string): string { return ({ PENDING: 'To pay', PAID: 'Paid', RETURNED: 'Returned by the bank', HELD: 'Held' } as Record<string, string>)[s] ?? s; }
   modesOf(s?: string): string[] { return (s || 'BEFTN').split(',').map(x => x.trim()).filter(x => x && x !== 'CASH'); }
   tick(): void { this.tickNo.update(v => v + 1); }
   toggleCerts(id: number): void { this.certsOpen.set(this.certsOpen() === id ? null : id); }
