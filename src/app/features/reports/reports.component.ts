@@ -40,7 +40,42 @@ const PARAM_DEFS: Record<string, Omit<ParamDef, 'token'>> = {
   fromDate:       { key: 'fromDate',  label: 'From',         kind: 'date',        required: true, initial: () => monthStart(todayIso()) },
   toDate:         { key: 'toDate',    label: 'To',           kind: 'date',        required: true, initial: () => todayIso() },
   tradeDate:      { key: 'tradeDate', label: 'Trade date',   kind: 'date',        required: true, initial: () => todayIso() },
-  unitAccount:    { key: 'accountId', label: 'Unit account', kind: 'unitAccount', required: true }
+  unitAccount:    { key: 'accountId', label: 'Unit account', kind: 'unitAccount', required: true },
+  // unit registry reports (fs_unitrpt)
+  unitAccountOptional: { key: 'accountId', label: 'Unit account', kind: 'unitAccount', required: false },
+  certNo:         { key: 'certNo',    label: 'Certificate no.', kind: 'text',     required: false },
+  certStatusOptional: { key: 'certStatus', label: 'Certificate status', kind: 'choice', required: false, placeholder: 'All',
+                        options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'LIEN', label: 'Under lien' },
+                                  { value: 'REPURCHASED', label: 'Repurchased' }, { value: 'TRANSFERRED', label: 'Transferred' },
+                                  { value: 'SPLIT', label: 'Split' }, { value: 'MERGED', label: 'Merged' }, { value: 'LOST', label: 'Lost' },
+                                  { value: 'REISSUED', label: 'Re-issued' }, { value: 'CANCELLED', label: 'Cancelled' }] },
+  lienStatusOptional: { key: 'status', label: 'Lien status', kind: 'choice', required: false, placeholder: 'All',
+                        options: [{ value: 'ACTIVE', label: 'Under lien' }, { value: 'PENDING', label: 'Waiting for approval' },
+                                  { value: 'RELEASED', label: 'Released' }] },
+  flowOptional:   { key: 'flowCode', label: 'Process', kind: 'choice', required: false, placeholder: 'All processes',
+                    options: [{ value: 'ACCOUNT_OPENING', label: 'Account opening' }, { value: 'HOLDER_CHANGE', label: 'Unit holder information change' },
+                              { value: 'UNIT_PURCHASE', label: 'Unit purchase' }, { value: 'UNIT_REPURCHASE', label: 'Unit repurchase' },
+                              { value: 'UNIT_WALLET_WITHDRAW', label: 'Wallet withdrawal' }, { value: 'UNIT_TRANSFER', label: 'Unit transfer' },
+                              { value: 'UNIT_TRANSMISSION', label: 'Unit transmission' }, { value: 'UNIT_OPENING', label: 'Opening balance' },
+                              { value: 'UNIT_SPLIT_MERGE', label: 'Certificate split / merge' }, { value: 'UNIT_CERT_REISSUE', label: 'Certificate re-issue (lost)' },
+                              { value: 'UNIT_LIEN_MARK', label: 'Certificate lien mark' }, { value: 'UNIT_LIEN_RELEASE', label: 'Certificate lien release' },
+                              { value: 'AGENT_REQUEST', label: 'Agent registration' }, { value: 'AGENT_COMMISSION', label: 'Agent commission' }] },
+  requestStatusOptional: { key: 'requestStatus', label: 'Request status', kind: 'choice', required: false, placeholder: 'All',
+                           options: [{ value: 'OPEN', label: 'On the way' }, { value: 'PENDING', label: 'Pending' },
+                                     { value: 'SENT_BACK', label: 'Sent back' }, { value: 'APPROVED', label: 'Approved' },
+                                     { value: 'COMPLETED', label: 'Completed' }, { value: 'DECLINED', label: 'Declined' },
+                                     { value: 'CANCELLED', label: 'Cancelled' }] },
+  sourceOptional: { key: 'source', label: 'Entered from', kind: 'choice', required: false, placeholder: 'All',
+                    options: [{ value: 'STAFF', label: 'Office' }, { value: 'BRANCH', label: 'Branch' }, { value: 'AGENT', label: 'Agent' },
+                              { value: 'PORTAL', label: 'Investor portal' }] },
+  txnKind:        { key: 'txnKind', label: 'Register', kind: 'choice', required: true, initial: () => 'PURCHASE',
+                    options: [{ value: 'PURCHASE', label: 'Unit purchase' }, { value: 'REPURCHASE', label: 'Unit repurchase' },
+                              { value: 'WITHDRAW', label: 'Wallet withdrawal' }] },
+  txnState:       { key: 'txnState', label: 'Show', kind: 'choice', required: true, initial: () => 'DONE',
+                    options: [{ value: 'DONE', label: 'Approved / paid' }, { value: 'OPEN', label: 'Waiting for approval' },
+                              { value: 'ALL', label: 'All' }] },
+  groupBy:        { key: 'groupBy', label: 'Group by', kind: 'choice', required: true, initial: () => 'FUND',
+                    options: [{ value: 'FUND', label: 'Fund' }, { value: 'AGENT', label: 'Agent' }, { value: 'BRANCH', label: 'Branch' }] }
 };
 
 /** Plan module of each report action (fs_seed.action in 90_seed.sql) — used when the catalog does not say. */
@@ -54,6 +89,7 @@ const MODULE_BY_CODE: Record<string, string> = {
 };
 
 const GROUP_ICONS: Record<string, string> = {
+  'Unit registry': 'groups', 'Unit certificates': 'workspace_premium',
   'Investments': 'trending_up', 'Share reports': 'receipt_long', 'NAV': 'calculate', 'Fixed income': 'savings', 'Unit fund': 'groups', 'Accounts': 'menu_book'
 };
 
@@ -206,7 +242,7 @@ const isNumFmt = (f?: string) => !!f && f !== 'text' && f !== 'date';
                       <div class="acc">
                         <input class="fs-input" type="search" [placeholder]="'Search' | t" [ngModel]="accSearch()"
                                (ngModelChange)="searchAccounts($event)" />
-                        <fs-select [options]="accountOptions()" [(ngModel)]="form[p.key]" placeholder="Select account" [showHint]="true"
+                        <fs-select [options]="accountOptions()" [(ngModel)]="form[p.key]" [placeholder]="p.required ? 'Select account' : 'All accounts'" [showHint]="true" [clearable]="!p.required"
                                    (changed)="paramsChanged()" />
                       </div>
                     </fs-field>
@@ -450,7 +486,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     if (r.params.includes('fund') && !form['fundId'] && this.ref.funds().length === 1) form['fundId'] = this.ref.funds()[0].fundId;
     this.form = form;
     this.formVersion.update(v => v + 1);
-    if (r.params.includes('unitAccount')) {
+    if (r.params.some(t => t.startsWith('unitAccount'))) {
       this.accSearch.set('');
       void this.loadAccounts('', form['accountId'] as number | null);
     }
@@ -466,7 +502,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   onFundChanged(): void {
     this.paramsChanged();
-    if (this.current()?.params.includes('unitAccount')) {
+    if (this.current()?.params.some(t => t.startsWith('unitAccount'))) {
       this.form['accountId'] = null;
       void this.loadAccounts(this.accSearch());
     }
