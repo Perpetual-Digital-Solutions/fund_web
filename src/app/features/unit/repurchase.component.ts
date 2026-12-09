@@ -18,6 +18,7 @@ import { FieldComponent, ModalComponent, PageHeaderComponent, StatusBadgeCompone
 import { WfTrackerComponent } from '../../shared/workflow/wf-tracker.component';
 import { wfStatusText } from '../../shared/workflow/wf.models';
 import { fundOptionsOf, registerFunds, tColumns, tOptions } from './unit.shared';
+import { OfficeFilterComponent, officeArgs, officeDefault } from './office-filter.component';
 
 interface Acc { accountId: number; regNo: string; holderName: string; mobile: string | null }
 interface CertAvail { certId: number; certNo: string; units: number; issueDate: string; status: string; received: 'Y' | 'N' }
@@ -84,7 +85,7 @@ type Tab = 'open' | 'payment' | 'paid' | 'closed' | 'all' | 'fund';
 @Component({
   selector: 'fs-unit-repurchase',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, PageHeaderComponent, TabsComponent, FieldComponent, SelectComponent, DateInputComponent,
+  imports: [FormsModule, OfficeFilterComponent, TranslatePipe, PageHeaderComponent, TabsComponent, FieldComponent, SelectComponent, DateInputComponent,
             GridComponent, ModalComponent, StatusBadgeComponent, WfTrackerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
@@ -109,6 +110,9 @@ type Tab = 'open' | 'payment' | 'paid' | 'closed' | 'all' | 'fund';
 
     <form class="fs-toolbar" (ngSubmit)="load()">
       <fs-field label="Fund"><fs-select name="fFund" [(ngModel)]="fFund" [options]="fundOptions()" [placeholder]="'All funds' | t" (changed)="load()" /></fs-field>
+      @if (tab() !== 'fund') {
+        <fs-field label="Office"><fs-office-filter name="fOffice" [(value)]="fOffice" (changed)="load()" /></fs-field>
+      }
       @if (tab() !== 'open' && tab() !== 'payment') {
         <fs-field label="From"><fs-date name="from" [(ngModel)]="fromDate" /></fs-field>
         <fs-field label="To"><fs-date name="to" [(ngModel)]="toDate" /></fs-field>
@@ -440,6 +444,8 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
   readonly tick = signal(0);
 
   fFund: number | null = null;
+  /** office filter: undefined until the user's own office is known, null = all offices */
+  fOffice: string | null | undefined = undefined;
   fromDate: string | null = addDays(todayIso(), -30);
   toDate: string | null = todayIso();
   search = '';
@@ -577,8 +583,9 @@ export class RepurchaseComponent implements OnInit, OnDestroy {
         this.frRows.set(list.map(r => ({ ...r, statusText: this.i18n.t(this.frLabel(r.status)) })));
         return;
       }
+      if (this.fOffice === undefined) this.fOffice = await officeDefault(this.api);
       const list = await this.api.exec<RepRow[]>('REPUR.LIST', {
-        fundId: this.fFund, search: this.search.trim() || null, fromDate: this.fromDate, toDate: this.toDate,
+        ...officeArgs(this.fOffice), fundId: this.fFund, search: this.search.trim() || null, fromDate: this.fromDate, toDate: this.toDate,
         status: t === 'paid' ? 'PAID' : t === 'payment' ? 'APPROVED' : null
       });
       const keep = (r: RepRow) => t === 'open' ? (r.status === 'PENDING' || r.status === 'SENT_BACK')

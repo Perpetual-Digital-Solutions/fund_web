@@ -1308,5 +1308,8 @@ export const BN_UNIT: Record<string, string> = {
   'Every payment still in the file is recorded as paid and its repurchase / withdrawal is completed. Go ahead?': 'ফাইলের বাকি সব পরিশোধ পরিশোধিত হিসেবে রেকর্ড হবে এবং পুনঃক্রয় / উত্তোলন সম্পন্ন হবে। এগিয়ে যাবেন?',
   'Cancel this file? Its payments can go in a new file.': 'এই ফাইল বাতিল করবেন? এর পরিশোধগুলো নতুন ফাইলে যেতে পারবে।',
   'Account no. missing': 'হিসাব নং নেই',
-  'Routing no. missing or not 9 digits': 'রাউটিং নং নেই বা ৯ অঙ্ক নয়'
+  'Routing no. missing or not 9 digits': 'রাউটিং নং নেই বা ৯ অঙ্ক নয়',
+  'All offices': 'সব অফিস',
+  'My branch': 'আমার শাখা',
+  'My agent': 'আমার এজেন্ট'
 };

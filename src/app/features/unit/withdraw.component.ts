@@ -17,6 +17,7 @@ import { FieldComponent, ModalComponent, PageHeaderComponent, TabsComponent } fr
 import { WfTrackerComponent } from '../../shared/workflow/wf-tracker.component';
 import { wfStatusText } from '../../shared/workflow/wf.models';
 import { fundOptionsOf, registerFunds, tColumns } from './unit.shared';
+import { OfficeFilterComponent, officeArgs, officeDefault } from './office-filter.component';
 
 interface Acc { accountId: number; regNo: string; holderName: string; mobile: string | null; wallet: number }
 /** part of REPUR.INFO used here */
@@ -56,7 +57,7 @@ type Tab = 'open' | 'payment' | 'paid' | 'closed' | 'all';
 @Component({
   selector: 'fs-unit-withdraw',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, PageHeaderComponent, TabsComponent, FieldComponent, SelectComponent, DateInputComponent,
+  imports: [FormsModule, OfficeFilterComponent, TranslatePipe, PageHeaderComponent, TabsComponent, FieldComponent, SelectComponent, DateInputComponent,
             GridComponent, ModalComponent, WfTrackerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
@@ -79,6 +80,7 @@ type Tab = 'open' | 'payment' | 'paid' | 'closed' | 'all';
         <fs-field label="From"><fs-date name="from" [(ngModel)]="fromDate" /></fs-field>
         <fs-field label="To"><fs-date name="to" [(ngModel)]="toDate" /></fs-field>
       }
+      <fs-field label="Office"><fs-office-filter name="fOffice" [(value)]="fOffice" (changed)="load()" /></fs-field>
       <fs-field label="Search" class="grow"><input class="fs-input" name="search" [(ngModel)]="search" [placeholder]="'Withdrawal no, reg. no or name' | t" /></fs-field>
       <div class="fs-actions"><button class="fs-btn primary" type="submit"><span class="ms">search</span>{{ 'Search' | t }}</button></div>
     </form>
@@ -215,6 +217,8 @@ export class WithdrawComponent implements OnInit, OnDestroy {
   readonly trackerIds = signal<number[]>([]);
 
   fFund: number | null = null;
+  /** office filter: undefined until the user's own office is known, null = all offices */
+  fOffice: string | null | undefined = undefined;
   fromDate: string | null = addDays(todayIso(), -30);
   toDate: string | null = todayIso();
   search = '';
@@ -300,8 +304,9 @@ export class WithdrawComponent implements OnInit, OnDestroy {
     if (!quiet) this.loading.set(true);
     try {
       const t = this.tab();
+      if (this.fOffice === undefined) this.fOffice = await officeDefault(this.api);
       const list = await this.api.exec<WdRow[]>('WDR.LIST', {
-        fundId: this.fFund, search: this.search.trim() || null, fromDate: this.fromDate, toDate: this.toDate,
+        ...officeArgs(this.fOffice), fundId: this.fFund, search: this.search.trim() || null, fromDate: this.fromDate, toDate: this.toDate,
         status: t === 'paid' ? 'PAID' : t === 'payment' ? 'APPROVED' : null
       });
       const keep = (r: WdRow) => t === 'open' ? (r.status === 'PENDING' || r.status === 'SENT_BACK')

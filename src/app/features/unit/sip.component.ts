@@ -17,6 +17,7 @@ import { SelectComponent } from '../../shared/components/select.component';
 import { FieldComponent, ModalComponent, PageHeaderComponent, StatusBadgeComponent, TabsComponent } from '../../shared/components/ui.components';
 import { RefTrackerComponent } from '../../shared/workflow/ref-tracker.component';
 import { fundOptionsOf, registerFunds, tColumns } from './unit.shared';
+import { OfficeFilterComponent, officeArgs, officeDefault } from './office-filter.component';
 
 interface SipRow {
   sipId: number; sipNo: string; fundCode: string; regNo: string; holderName: string; mobile?: string; amount: number; payMode: string;
@@ -75,7 +76,7 @@ const RESULT_HEAD = ['SL', 'SIP No', 'Reg No', 'Account Name', 'Bank', 'Branch',
 @Component({
   selector: 'fs-unit-sip',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, PageHeaderComponent, FieldComponent, ModalComponent, StatusBadgeComponent, TabsComponent,
+  imports: [FormsModule, OfficeFilterComponent, TranslatePipe, PageHeaderComponent, FieldComponent, ModalComponent, StatusBadgeComponent, TabsComponent,
             SelectComponent, DateInputComponent, GridComponent, RefTrackerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
@@ -102,6 +103,7 @@ const RESULT_HEAD = ['SL', 'SIP No', 'Reg No', 'Account Name', 'Bank', 'Branch',
         <div class="bar">
           <fs-field label="Status"><fs-select [options]="sipStatusOptions" [(ngModel)]="fStatus" placeholder="All" (changed)="loadPlans()" /></fs-field>
           <fs-field label="Payment"><fs-select [options]="modeOptions" [(ngModel)]="fMode" placeholder="All" (changed)="loadPlans()" /></fs-field>
+          <fs-field label="Office"><fs-office-filter name="fOffice" [(value)]="fOffice" (changed)="loadPlans()" /></fs-field>
         </div>
         <fs-grid [rows]="plans()" [columns]="planCols()" rowId="sipId" exportName="sip-plans" [totals]="['amount', 'collected']"
                  (rowClick)="openSip($event.sipId)" />
@@ -369,6 +371,7 @@ export class SipComponent implements OnInit, OnDestroy {
   readonly payOptions = [{ value: 'CASH', label: this.i18n.t('Cash') }, { value: 'CHEQUE', label: this.i18n.t('Cheque') }];
 
   fStatus: string | null = null;
+  fOffice: string | null | undefined = undefined;
   fMode: string | null = null;
   reason = '';
   formFile: File | null = null;
@@ -471,7 +474,8 @@ export class SipComponent implements OnInit, OnDestroy {
   async loadConfig(): Promise<void> { this.cfg.set(await this.api.exec<SipConfig>('SIP.CONFIG', {})); }
 
   async loadPlans(): Promise<void> {
-    const r = await this.api.exec<SipRow[]>('SIP.LIST', { status: this.fStatus, payMode: this.fMode });
+    if (this.fOffice === undefined) this.fOffice = await officeDefault(this.api);
+    const r = await this.api.exec<SipRow[]>('SIP.LIST', { ...officeArgs(this.fOffice), status: this.fStatus, payMode: this.fMode });
     this.plans.set((r ?? []).map(x => ({ ...x, statusText: this.i18n.t(this.sipText(x.status)), modeText: this.i18n.t(this.modeText(x.payMode)) })));
   }
 

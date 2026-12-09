@@ -18,6 +18,7 @@ import { FieldComponent, ModalComponent, PageHeaderComponent, StatusBadgeCompone
 import { WfTrackerComponent } from '../../shared/workflow/wf-tracker.component';
 import { wfStatusText } from '../../shared/workflow/wf.models';
 import { fundOptionsOf, registerFunds, tColumns, tOptions } from './unit.shared';
+import { OfficeFilterComponent, officeArgs, officeDefault } from './office-filter.component';
 
 /** PUR.ACCOUNTS: investors of one fund */
 interface PurAccount {
@@ -93,7 +94,7 @@ const STATUS: Option<string>[] = [
 @Component({
   selector: 'fs-unit-purchase',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, PageHeaderComponent, TabsComponent, FieldComponent, SelectComponent, DateInputComponent,
+  imports: [FormsModule, OfficeFilterComponent, TranslatePipe, PageHeaderComponent, TabsComponent, FieldComponent, SelectComponent, DateInputComponent,
             GridComponent, ModalComponent, StatusBadgeComponent, WfTrackerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
@@ -125,6 +126,7 @@ const STATUS: Option<string>[] = [
       <fs-field label="Fund">
         <fs-select name="fFund" [(ngModel)]="fFund" [options]="fundOptions()" [placeholder]="'All funds' | t" (changed)="load()" />
       </fs-field>
+      <fs-field label="Office"><fs-office-filter name="fOffice" [(value)]="fOffice" (changed)="load()" /></fs-field>
       @if (tab() === 'bounces') {
         <fs-field label="Reason">
           <fs-select name="fReason" [(ngModel)]="fReason" [options]="reasonOptions()" [placeholder]="'All' | t" (changed)="load()" />
@@ -457,6 +459,8 @@ export class PurchaseComponent implements OnInit, OnDestroy {
   readonly formTick = signal(0);
 
   fFund: number | null = null;
+  /** office filter: undefined until the user's own office is known, null = all offices */
+  fOffice: string | null | undefined = undefined;
   fromDate: string | null = addDays(todayIso(), -30);
   toDate: string | null = todayIso();
   search = '';
@@ -582,8 +586,9 @@ export class PurchaseComponent implements OnInit, OnDestroy {
         })));
         return;
       }
+      if (this.fOffice === undefined) this.fOffice = await officeDefault(this.api);
       const list = await this.api.exec<PurRow[]>('PUR.LIST', {
-        fundId: this.fFund, search: this.search.trim() || null, fromDate: this.fromDate, toDate: this.toDate,
+        ...officeArgs(this.fOffice), fundId: this.fFund, search: this.search.trim() || null, fromDate: this.fromDate, toDate: this.toDate,
         status: t === 'approved' ? 'APPROVED' : null
       });
       const keep = (r: PurRow) => t === 'open' ? (r.status === 'PENDING' || r.status === 'SENT_BACK')
