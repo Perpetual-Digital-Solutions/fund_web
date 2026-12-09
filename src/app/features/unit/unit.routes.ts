@@ -56,6 +56,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./commission.component').then(m => m.CommissionComponent)
       },
       {
+        path: 'sip', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'SIP',
+        loadComponent: () => import('./sip.component').then(m => m.SipComponent)
+      },
+      {
         path: 'tax-returns', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Income tax returns',
         loadComponent: () => import('./tax-returns.component').then(m => m.TaxReturnsComponent)
       },

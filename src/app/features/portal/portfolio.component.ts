@@ -109,6 +109,57 @@ const DEPOSIT_MODES = [
       }
     </div>
 
+    @if (sipInfo()?.enabled === 'Y' || (sipInfo()?.sips?.length ?? 0) > 0) {
+      <fs-card title="My SIP (monthly investment)" icon="event_repeat" style="margin-top:14px">
+        @for (p of sipInfo()?.sips ?? []; track p.sipNo) {
+          <div style="margin-bottom:10px">
+            <b>{{ p.sipNo }}</b> · {{ p.fundName }} · {{ p.regNo }} · Tk {{ money(p.amount) }} {{ 'a month' | t }} ·
+            {{ (p.payMode === 'AUTO_DEBIT' ? 'From bank account' : p.payMode === 'CASH' ? 'Cash' : 'Cheque') | t }}
+            @if (p.debitAccountNo) { {{ p.debitAccountNo }} } · {{ 'Days' | t }} {{ p.days }} · <fs-status [value]="p.status" [text]="sipWord(p.status) | t" />
+            <div class="fs-table-wrap" style="margin-top:6px">
+              <table class="fs-table">
+                <thead><tr><th>{{ 'Month' | t }}</th><th class="num">{{ 'Amount' | t }}</th><th>{{ 'Status' | t }}</th><th class="num">{{ 'Collected' | t }}</th><th>{{ 'Date' | t }}</th><th>{{ 'Reason' | t }}</th></tr></thead>
+                <tbody>
+                  @for (i of p.installments; track $index) {
+                    <tr><td>{{ monthOf(i.period) }}</td><td class="num">{{ money(i.amount) }}</td><td>{{ instWord(i.status) | t }}</td>
+                        <td class="num">{{ money(i.collected) }}</td><td>{{ date(i.collectedDate) }}</td><td>{{ i.failReason || '' }}</td></tr>
+                  } @empty { <tr><td colspan="6" class="muted">—</td></tr> }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+        @if (sipInfo()?.enabled === 'Y') {
+          <button class="fs-btn primary" type="button" (click)="openSip()"><span class="ms">add</span>{{ 'Start a SIP' | t }}</button>
+        }
+      </fs-card>
+    }
+
+    <fs-modal [open]="sipOpen()" [title]="'Start a SIP'" size="lg" (closed)="sipOpen.set(false)">
+      <p class="muted">{{ 'Every month the amount is taken from your bank account between the days you choose and units are bought with it.' | t }}</p>
+      <div class="two">
+        <label class="fs-field"><span class="fs-label">{{ 'Investor account' | t }} *</span>
+          <select class="fs-input" [(ngModel)]="sf.accountId">
+            @for (a of mainAccounts(); track a.accountId) { <option [ngValue]="a.accountId">{{ a.regNo }} · {{ fundName(a) }}</option> }
+          </select></label>
+        <label class="fs-field"><span class="fs-label">{{ 'Amount every month (Tk)' | t }} *</span>
+          <input class="fs-input" type="number" [(ngModel)]="sf.amount" [min]="sipInfo()?.minAmount ?? 0" /></label>
+        <label class="fs-field"><span class="fs-label">{{ 'From day of the month' | t }}</span><input class="fs-input" type="number" min="1" max="28" [(ngModel)]="sf.dayFrom" /></label>
+        <label class="fs-field"><span class="fs-label">{{ 'To day of the month' | t }}</span><input class="fs-input" type="number" min="1" max="28" [(ngModel)]="sf.dayTo" /></label>
+        <label class="fs-field"><span class="fs-label">{{ 'First month' | t }}</span><input class="fs-input" type="month" [(ngModel)]="sf.startMonth" /></label>
+        <label class="fs-field"><span class="fs-label">{{ 'Bank' | t }} *</span><input class="fs-input" [(ngModel)]="sf.debitBank" /></label>
+        <label class="fs-field"><span class="fs-label">{{ 'Branch' | t }}</span><input class="fs-input" [(ngModel)]="sf.debitBranch" /></label>
+        <label class="fs-field"><span class="fs-label">{{ 'Account no.' | t }} *</span><input class="fs-input" [(ngModel)]="sf.debitAccountNo" /></label>
+        <label class="fs-field"><span class="fs-label">{{ 'Routing no.' | t }}</span><input class="fs-input" [(ngModel)]="sf.debitRoutingNo" maxlength="9" /></label>
+      </div>
+      <label class="fs-field"><span class="fs-label">{{ 'Signed SIP form (if you have it)' | t }}</span>
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="pickSipForm($event)" /></label>
+      <div modal-footer>
+        <button class="fs-btn" type="button" (click)="sipOpen.set(false)">{{ 'Cancel' | t }}</button>
+        <button class="fs-btn primary" type="button" [disabled]="busy() || !sf.accountId || !sf.amount || !sf.debitBank || !sf.debitAccountNo" (click)="sendSip()">{{ 'Send request' | t }}</button>
+      </div>
+    </fs-modal>
+
     @if (divs().length) {
       <fs-card title="Dividends" icon="paid" style="margin-top:14px">
         <div class="acc-actions" style="margin-bottom:10px">
@@ -273,6 +324,12 @@ export class PortfolioComponent implements OnInit {
 
   readonly me = signal<PortalMe | null>(null);
   readonly divs = signal<Record<string, any>[]>([]);
+  readonly sipInfo = signal<{ enabled: string; minAmount: number; sips: any[] } | null>(null);
+  readonly sipOpen = signal(false);
+  readonly mainAccounts = computed(() => (this.me()?.accounts ?? []).filter(a => a.role === 'MAIN' && a.status === 'A'));
+  sf = { accountId: null as number | null, amount: null as number | null, dayFrom: 5, dayTo: 10, startMonth: '', debitBank: '', debitBranch: '',
+         debitAccountNo: '', debitRoutingNo: '' };
+  sipFile: File | null = null;
   private reports = inject(ReportService);
   /** income years July - June, newest first */
   readonly incomeYears = (() => {
@@ -336,6 +393,7 @@ export class PortfolioComponent implements OnInit {
     ]);
     this.me.set(me);
     this.divs.set(divs ?? []);
+    this.sipInfo.set(await this.api.exec<any>('PORTAL.SIPS', {}, { silent: true }).catch(() => null));
   }
 
   name(): string {
@@ -349,6 +407,41 @@ export class PortfolioComponent implements OnInit {
   price(v: unknown): string { return fmtPrice4(v); }
   date(v: unknown): string { return fmtDate(v); }
   payLabel(m: string): string { return PAYOUT_LABELS[m] ?? m; }
+  monthOf(v: unknown): string {
+    const d = v ? new Date(String(v)) : null;
+    return d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '';
+  }
+  sipWord(s: string): string {
+    return ({ PENDING: 'Waiting for approval', SENT_BACK: 'Sent back', ACTIVE: 'Active', PAUSED: 'Paused', STOPPED: 'Stopped',
+              DECLINED: 'Declined', CANCELLED: 'Cancelled' } as Record<string, string>)[s] ?? s;
+  }
+  instWord(s: string): string {
+    return ({ DUE: 'Due', IN_BATCH: 'Sent to the bank', RECEIVED: 'Received', COLLECTED: 'Collected', FAILED: 'Not collected',
+              CARRIED: 'Asked with a later month', SKIPPED: 'Skipped' } as Record<string, string>)[s] ?? s;
+  }
+  openSip(): void {
+    const h = this.me()?.holder;
+    const next = new Date();
+    next.setMonth(next.getMonth() + 1, 1);
+    this.sf = { accountId: this.mainAccounts()[0]?.accountId ?? null, amount: this.sipInfo()?.minAmount || null, dayFrom: 5, dayTo: 10,
+                startMonth: next.toISOString().slice(0, 7), debitBank: h?.bankName ?? '', debitBranch: h?.bankBranch ?? '',
+                debitAccountNo: h?.bankAccountNo ?? '', debitRoutingNo: h?.routingNo ?? '' };
+    this.sipFile = null;
+    this.sipOpen.set(true);
+  }
+  pickSipForm(e: Event): void { this.sipFile = (e.target as HTMLInputElement).files?.[0] ?? null; }
+  async sendSip(): Promise<void> {
+    this.busy.set(true);
+    try {
+      const up = this.sipFile ? await this.api.upload(this.sipFile, 'PORTAL') : null;
+      await this.api.exec('PORTAL.SIP_REQUEST', { ...this.sf, payMode: 'AUTO_DEBIT', startMonth: this.sf.startMonth ? this.sf.startMonth + '-01' : null,
+                                                  amount: toNum(this.sf.amount), fileId: up?.fileId ?? null }, { notify: true });
+      this.sipOpen.set(false);
+      await this.load();
+    } catch { /* toast shown */ } finally {
+      this.busy.set(false);
+    }
+  }
   taxCert(): void {
     void this.reports.openPdf('PORTAL.RPT_TAX_CERT', { incomeYear: this.taxYear }).catch(() => undefined);
   }
