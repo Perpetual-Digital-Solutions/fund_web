@@ -14,7 +14,14 @@ export interface NavPoint {
 
 export interface NavLine {
   lineCode: string; section: 'ASSET' | 'LIABILITY'; groupCode: string; groupLabel: string; label: string; sourceType: string;
-  amountCost: number; amountMarket: number; detail?: Record<string, unknown> | null;
+  amountCost: number; amountMarket: number; accAmount?: number | null; detail?: Record<string, unknown> | null;
+}
+
+export interface NavWarning { code: string; text: string }
+export interface NavHead { glCode: string; glName?: string | null; nature?: string | null; balance: number; lineCode?: string | null; usage: string }
+export interface AccountsSnapshot {
+  snapId: number; asOf: string; branchCode?: string | null; status: string; message?: string | null; heads?: number | null;
+  tbDebit?: number | null; tbCredit?: number | null; tbDiff?: number | null; fetchedAt?: string | null; fetchedBy?: string | null;
 }
 
 export interface NavFeeLine {
@@ -30,6 +37,7 @@ export interface NavDetail {
   preparedBy?: string | null; preparedAt?: string | null; approvedBy?: string | null; approvedAt?: string | null;
   previous?: { navDate: string; navPuMarket: number; navMarket: number } | null;
   lines: NavLine[]; fees: NavFeeLine[];
+  warnings?: NavWarning[]; accounts?: AccountsSnapshot | null; heads?: NavHead[];
 }
 
 /** UNIT.PRICE_ON (fs_unit.price_on_date) */
@@ -47,7 +55,7 @@ export interface FeeSlab { slabNo?: number; uptoAmount: number | null; ratePct: 
 export interface FeeRule {
   feeId: number | null; feeCode: string; feeName: string; baseType: string; fixedBase: number | null; ratePct: number | null;
   fixedAmount: number | null; useSlab: string; dayBasis: number; periodType: string; minAmount: number | null;
-  maxAmount: number | null; postToGl: string; effectiveFrom: string | null; effectiveTo: string | null; status: string;
+  maxAmount: number | null; postToGl: string; valueSource?: string; effectiveFrom: string | null; effectiveTo: string | null; status: string;
   slabs: FeeSlab[];
   lastAccrual?: { date: string; payable: number; accrued: number } | null;
 }
@@ -113,12 +121,13 @@ export const DAY_BASES: Option<number>[] = [
 export const SOURCE_TYPES: { value: string; label: string; help: string; params: string; example: string }[] = [
   { value: 'PORTFOLIO', label: 'Portfolio (cost & market)',
     help: 'Holdings from posted trades on the NAV date: cost from the position, market = quantity × market price.',
-    params: 'listed=Y|N to take only listed / non-listed; classes=EQUITY,MF,BOND to filter asset classes.', example: 'listed=Y' },
+    params: 'listed=Y|N to take only listed / non-listed; classes=EQUITY,MF,BOND to filter asset classes; replaces=INV.* = the investment heads of accounts this line stands for (compared with the cost).', example: 'listed=Y;replaces=INV.*' },
   { value: 'FI_PRINCIPAL', label: 'Fixed income principal',
     help: 'Principal of FDR / SND / bonds open on the NAV date.', params: 'types=FDR,MTDR,SND,BOND,SUKUK,TBILL,OTHER (empty = all).',
     example: 'types=FDR,MTDR' },
   { value: 'FI_ACCRUED', label: 'Fixed income profit receivable',
-    help: 'Profit accrued and not yet received on deposits and bonds.', params: 'types=… as for principal (empty = all).', example: '' },
+    help: 'Profit of deposits and bonds earned up to the NAV date and not yet received (worked out day by day, so the NAV does not jump on the day the bank pays).',
+    params: 'types=… as for principal (empty = all); replaces=FI_PROFIT_RECEIVABLE = the accounts head it stands for.', example: 'replaces=FI_PROFIT_RECEIVABLE' },
   { value: 'DIVIDEND_RECEIVABLE', label: 'Dividend receivable',
     help: 'Cash dividends whose record date has passed and which are not yet received.', params: 'No parameters.', example: '' },
   { value: 'BROKER_RECEIVABLE', label: 'Receivable from brokers (sales)',
@@ -126,8 +135,12 @@ export const SOURCE_TYPES: { value: string; label: string; help: string; params:
   { value: 'BROKER_PAYABLE', label: 'Payable to brokers (purchases)',
     help: 'Net amount of posted purchases not yet settled on the NAV date.', params: 'No parameters.', example: '' },
   { value: 'FEE_PAYABLE', label: 'Fee payable',
-    help: 'Fee accrued with this NAV (fee rules) less payments. Calculated after the other lines, on the pre-fee NAV.',
+    help: 'Fee payable. A fee rule "worked out" accrues the fee on the pre-fee NAV (with accounts: payable in accounts + what is not posted there yet); a fee rule "from accounts" reads the payable head of accounts.',
     params: 'fee=CODE of the fee rule (MGMT, TRUSTEE, CUSTODIAN, BSEC, CDBL, AUDIT …).', example: 'fee=MGMT' },
+  { value: 'ACCOUNTS', label: 'Accounts balance (PDSCloudGL)',
+    help: 'Balance of accounts heads on the NAV date, read through the accounts API (setting NAV_ACCOUNTS_READ). Assets = debit balance, liabilities = credit balance. Falls back to the manual value when accounts cannot be read.',
+    params: 'codes=BANK,FI.FDR,110201 — accounts GL codes or FundSphere GL mapping keys (INV.* = all keys starting so; BANK = the fund\'s bank accounts); a group code takes all heads under it. rest=Y = every asset / liability head no other line took.',
+    example: 'codes=' },
   { value: 'GL_BALANCE', label: 'Accounts (GL) balance',
     help: 'Balance read from the accounts system on the NAV date. Falls back to the manual value when the accounts link is not set.',
     params: 'codes=GL1,GL2 — the accounts heads to add up.', example: 'codes=' },

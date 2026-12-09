@@ -61,7 +61,14 @@ interface StatementSection { key: 'ASSET' | 'LIABILITY'; title: string; groups: 
       @if (n.status === 'DRAFT' && makerIsMe()) {
         <div class="fs-alert warn">{{ 'You prepared this NAV. Under maker-checker another user approves it.' | t }}</div>
       }
-      @if (unpriced().length) {
+      @if (n.warnings?.length) {
+        <div class="fs-alert warn">
+          <b>{{ 'Check before approving' | t }}:</b>
+          <ul style="margin:6px 0 0 18px;padding:0">
+            @for (w of n.warnings; track $index) { <li>{{ w.text }}</li> }
+          </ul>
+        </div>
+      } @else if (unpriced().length) {
         <div class="fs-alert warn">
           <b>{{ 'No market price on the NAV date for' | t }}:</b> {{ unpriced().join(', ') }}.
           {{ 'They are valued at zero at market. Update prices and recalculate.' | t }}
@@ -78,6 +85,14 @@ interface StatementSection { key: 'ASSET' | 'LIABILITY'; title: string; groups: 
         }
       </div>
 
+      @if (n.accounts; as a) {
+        <div class="fs-alert info">
+          {{ 'Balances read from accounts' | t }}: {{ dt(a.fetchedAt) }} · {{ 'branch' | t }} {{ a.branchCode || '—' }} ·
+          {{ a.heads ?? 0 }} {{ 'heads' | t }} · {{ 'trial balance difference' | t }} {{ money(a.tbDiff ?? 0) }}
+          <button class="fs-btn sm ghost" type="button" (click)="showHeads.set(!showHeads())">
+            {{ (showHeads() ? 'Hide accounts heads' : 'Show accounts heads') | t }}</button>
+        </div>
+      }
       <fs-card title="Statement of net assets" icon="receipt_long" [flush]="true">
         <div card-actions class="muted small">{{ 'As on' | t }} {{ date(n.navDate) }}</div>
         <div class="fs-table-wrap">
@@ -88,13 +103,14 @@ interface StatementSection { key: 'ASSET' | 'LIABILITY'; title: string; groups: 
                 <th>{{ 'Source' | t }}</th>
                 <th class="right">{{ 'At cost price' | t }}</th>
                 <th class="right">{{ 'At market price' | t }}</th>
+                @if (hasAcc()) { <th class="right">{{ 'In accounts' | t }}</th> }
               </tr>
             </thead>
             <tbody>
               @for (s of sections(); track s.key) {
-                <tr><td colspan="4" class="bold" style="background:var(--brand-50);color:var(--brand)">{{ s.title | t }}</td></tr>
+                <tr><td [attr.colspan]="hasAcc() ? 5 : 4" class="bold" style="background:var(--brand-50);color:var(--brand)">{{ s.title | t }}</td></tr>
                 @for (g of s.groups; track g.code) {
-                  <tr><td colspan="4" class="bold" style="padding-left:18px">{{ g.label }}</td></tr>
+                  <tr><td [attr.colspan]="hasAcc() ? 5 : 4" class="bold" style="padding-left:18px">{{ g.label }}</td></tr>
                   @for (l of g.lines; track l.lineCode) {
                     <tr>
                       <td style="padding-left:34px">
@@ -107,6 +123,10 @@ interface StatementSection { key: 'ASSET' | 'LIABILITY'; title: string; groups: 
                       </td>
                       <td class="right num" [class.neg]="(l.amountCost || 0) < 0">{{ money(l.amountCost) }}</td>
                       <td class="right num" [class.neg]="(l.amountMarket || 0) < 0">{{ money(l.amountMarket) }}</td>
+                      @if (hasAcc()) {
+                        <td class="right num" [class.muted]="l.accAmount == null" [style.color]="accDiff(l) ? 'var(--warn, #b54708)' : null"
+                            [title]="accDiff(l) ? ('Differs from accounts' | t) : ''">{{ l.accAmount == null ? '—' : money(l.accAmount) }}</td>
+                      }
                     </tr>
                   }
                   @if (g.lines.length > 1) {
@@ -114,6 +134,7 @@ interface StatementSection { key: 'ASSET' | 'LIABILITY'; title: string; groups: 
                       <td style="padding-left:18px" class="muted">{{ 'Subtotal' | t }} — {{ g.label }}</td><td></td>
                       <td class="right num bold">{{ money(g.cost) }}</td>
                       <td class="right num bold">{{ money(g.market) }}</td>
+                      @if (hasAcc()) { <td></td> }
                     </tr>
                   }
                 }
@@ -121,6 +142,7 @@ interface StatementSection { key: 'ASSET' | 'LIABILITY'; title: string; groups: 
                   <td class="bold">{{ (s.key === 'ASSET' ? 'Total assets' : 'Total liabilities') | t }}</td><td></td>
                   <td class="right num bold">{{ money(s.key === 'ASSET' ? n.totalAssetsCost : n.totalLiabilities) }}</td>
                   <td class="right num bold">{{ money(s.key === 'ASSET' ? n.totalAssetsMarket : n.totalLiabilities) }}</td>
+                  @if (hasAcc()) { <td></td> }
                 </tr>
               }
             </tbody>
@@ -144,6 +166,26 @@ interface StatementSection { key: 'ASSET' | 'LIABILITY'; title: string; groups: 
           </table>
         </div>
       </fs-card>
+
+      @if (showHeads() && n.heads?.length) {
+        <div style="height:14px"></div>
+        <fs-card title="Accounts heads in this NAV" icon="account_tree" [flush]="true">
+          <div class="fs-table-wrap">
+            <table class="fs-table">
+              <thead><tr><th>{{ 'GL code' | t }}</th><th>{{ 'Head' | t }}</th><th>{{ 'NAV line' | t }}</th><th>{{ 'Used as' | t }}</th>
+                         <th class="right">{{ 'Balance' | t }}</th></tr></thead>
+              <tbody>
+                @for (h of n.heads; track h.glCode) {
+                  <tr [style.color]="h.usage === 'NONE' ? 'var(--danger, #b42318)' : null">
+                    <td>{{ h.glCode }}</td><td>{{ h.glName }}</td><td>{{ h.lineCode || '—' }}</td>
+                    <td>{{ usageText(h.usage) | t }}</td><td class="right num">{{ money(h.balance) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </fs-card>
+      }
 
       <div style="height:14px"></div>
       <fs-card title="Fees accrued with this NAV" icon="percent" [flush]="true">
@@ -209,7 +251,9 @@ export class NavStatementComponent implements OnInit, OnDestroy {
   readonly price = signal<UnitPriceOn | null>(null);
   readonly loading = signal(false);
   readonly busy = signal(false);
+  readonly showHeads = signal(false);
   private navId = 0;
+  readonly hasAcc = computed(() => (this.nav()?.lines ?? []).some(l => l.accAmount != null));
 
   readonly money = (v: unknown) => fmtMoney(v);
   readonly p4 = (v: unknown) => fmtPrice4(v);
@@ -286,9 +330,29 @@ export class NavStatementComponent implements OnInit, OnDestroy {
     return d > 0 ? 'up' : d < 0 ? 'down' : null;
   }
 
+  accDiff(l: NavLine): boolean {
+    if (l.accAmount == null) return false;
+    if (l.sourceType === 'PORTFOLIO') return Math.abs((toNum(l.amountCost) ?? 0) - (toNum(l.accAmount) ?? 0)) >= 1;
+    return Math.abs((toNum(l.amountMarket) ?? 0) - (toNum(l.accAmount) ?? 0)) >= 1;
+  }
+
+  usageText(u: string): string {
+    return u === 'READ' ? 'Taken from accounts' : u === 'REPLACE' ? 'Worked out by FundSphere (compared)' : 'In no NAV line';
+  }
+
   detailText(l: NavLine): string {
     const d = l.detail;
     if (!d) return '';
+    if (d['source'] === 'accounts' && d['heads'] != null) return `${d['heads']} ${this.i18n.t('accounts heads')}`;
+    if (l.sourceType === 'FI_ACCRUED' && d['source'] === 'calculated') {
+      return `${d['deposits'] ?? 0} ${this.i18n.t('deposits')} · ${this.i18n.t('earned up to the NAV date')} · ${d['basis'] ?? ''}`;
+    }
+    if (l.sourceType === 'FEE_PAYABLE' && d['notPosted'] != null) {
+      return `${this.i18n.t('In accounts')} ${fmtMoney(d['accounts'])} + ${this.i18n.t('not posted yet')} ${fmtMoney(d['notPosted'])} · ${this.i18n.t('Annual')} ${fmtMoney(d['annualFee'])}`;
+    }
+    if (l.sourceType === 'PORTFOLIO' && d['instruments'] != null && d['unrealized'] != null) {
+      return `${d['instruments']} ${this.i18n.t('instruments')} · ${this.i18n.t('unrealized gain / (loss)')} ${fmtMoney(d['unrealized'])}`;
+    }
     if (l.sourceType === 'PORTFOLIO' && d['instruments'] != null) return `${d['instruments']} ${this.i18n.t('instruments')}`;
     if (l.sourceType === 'FEE_PAYABLE' && d['annualFee'] != null) {
       return `${this.i18n.t('Annual')} ${fmtMoney(d['annualFee'])} · ${d['days'] ?? ''} ${this.i18n.t('days')} · ${this.i18n.t('accrued')} ${fmtMoney(d['accrued'])} · ${this.i18n.t('paid')} ${fmtMoney(d['paid'])}`;
@@ -297,7 +361,7 @@ export class NavStatementComponent implements OnInit, OnDestroy {
   }
 
   isManualFallback(l: NavLine): boolean {
-    return (l.sourceType === 'GL_BALANCE' || l.sourceType === 'BANK_BALANCE') && l.detail?.['source'] === 'manual';
+    return l.detail?.['source'] === 'manual';
   }
 
   ngOnInit(): void {

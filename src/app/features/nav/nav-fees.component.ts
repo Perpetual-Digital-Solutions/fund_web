@@ -5,7 +5,7 @@ import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { fmtMoney, fmtPct, fmtShort, todayIso, toNum } from '../../core/format';
-import { TranslatePipe } from '../../core/i18n.service';
+import { I18nService, TranslatePipe } from '../../core/i18n.service';
 import { RealtimeService } from '../../core/realtime.service';
 import { RefDataService } from '../../core/ref-data.service';
 import { DateInputComponent } from '../../shared/components/date-input.component';
@@ -16,7 +16,7 @@ import { DAY_BASES, FEE_BASES, FEE_PERIODS, FeeRule, FeeSlab, STANDARD_FEES } fr
 
 const EMPTY: FeeRule = {
   feeId: null, feeCode: '', feeName: '', baseType: 'AVG_NAV_MARKET', fixedBase: null, ratePct: null, fixedAmount: null, useSlab: 'N',
-  dayBasis: 365, periodType: 'FISCAL_YEAR', minAmount: null, maxAmount: null, postToGl: 'Y', effectiveFrom: null, effectiveTo: null,
+  dayBasis: 365, periodType: 'FISCAL_YEAR', minAmount: null, maxAmount: null, postToGl: 'Y', valueSource: 'CALC', effectiveFrom: null, effectiveTo: null,
   status: 'A', slabs: []
 };
 
@@ -142,6 +142,9 @@ const EMPTY: FeeRule = {
         <fs-field label="Period" hint="Accrual restarts at the start of each period">
           <fs-select name="periodType" [(ngModel)]="form.periodType" [options]="periods" [clearable]="false" [searchable]="false" />
         </fs-field>
+        <fs-field label="Value of the fee in NAV" hint="Worked out: FundSphere accrues it every NAV. From accounts: the payable head of accounts is taken as it is.">
+          <fs-select name="valueSource" [(ngModel)]="form.valueSource" [options]="valueSources" [clearable]="false" [searchable]="false" />
+        </fs-field>
         <fs-field label="Book voucher on NAV approval">
           <label class="fs-switch"><input type="checkbox" name="postToGl" [ngModel]="form.postToGl === 'Y'" (ngModelChange)="form.postToGl = $event ? 'Y' : 'N'" /></label>
         </fs-field>
@@ -177,6 +180,7 @@ export class NavFeesComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
   private auth = inject(AuthService);
   private realtime = inject(RealtimeService);
+  private i18n = inject(I18nService);
   readonly ref = inject(RefDataService);
   private sub?: Subscription;
 
@@ -191,6 +195,7 @@ export class NavFeesComponent implements OnInit, OnDestroy {
 
   readonly bases = FEE_BASES;
   readonly periods = FEE_PERIODS;
+  readonly valueSources = [{ value: 'CALC', label: 'Worked out by FundSphere' }, { value: 'ACCOUNTS', label: 'From accounts (payable head)' }];
   readonly dayBases = DAY_BASES;
   readonly standard = STANDARD_FEES;
   readonly statuses = [{ value: 'A', label: 'Active' }, { value: 'I', label: 'Inactive' }];
@@ -205,6 +210,7 @@ export class NavFeesComponent implements OnInit, OnDestroy {
     col.text('periodType', 'Period', { width: 120, valueFormatter: p => FEE_PERIODS.find(x => x.value === p.value)?.label ?? p.value }),
     col.money('minAmount', 'Min / year', { width: 120 }),
     col.money('maxAmount', 'Max / year', { width: 120 }),
+    col.text('valueSource', 'Value', { width: 120, valueFormatter: p => p.value === 'ACCOUNTS' ? this.i18n.t('From accounts') : this.i18n.t('Worked out') }),
     col.status('postToGl', 'Voucher', { width: 95 }),
     col.date('effectiveFrom', 'From'),
     col.date('effectiveTo', 'To'),
@@ -344,7 +350,7 @@ export class NavFeesComponent implements OnInit, OnDestroy {
         baseType: f.baseType, fixedBase: f.baseType === 'FIXED_BASE' ? f.fixedBase : null,
         ratePct: slab || f.baseType === 'FIXED_ANNUAL' ? 0 : f.ratePct, fixedAmount: f.fixedAmount,
         useSlab: slab ? 'Y' : 'N', dayBasis: f.dayBasis, periodType: f.periodType, minAmount: f.minAmount, maxAmount: f.maxAmount,
-        postToGl: f.postToGl, effectiveFrom: f.effectiveFrom, effectiveTo: f.effectiveTo, status: f.status,
+        postToGl: f.postToGl, valueSource: f.valueSource ?? 'CALC', effectiveFrom: f.effectiveFrom, effectiveTo: f.effectiveTo, status: f.status,
         slabs: slab ? f.slabs.map(s => ({ uptoAmount: toNum(s.uptoAmount), ratePct: toNum(s.ratePct) })) : []
       };
       await this.api.save('FEE.SAVE', payload);
