@@ -56,6 +56,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./commission.component').then(m => m.CommissionComponent)
       },
       {
+        path: 'tax-returns', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Income tax returns',
+        loadComponent: () => import('./tax-returns.component').then(m => m.TaxReturnsComponent)
+      },
+      {
         path: 'migration', canActivate: [permGuard], data: { perm: 'UNIT.MIGRATE', module: 'UNIT' }, title: 'Readiness & data migration',
         loadComponent: () => import('./migration.component').then(m => m.MigrationComponent)
       },

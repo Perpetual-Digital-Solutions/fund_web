@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { fmtDate } from '../../core/format';
 import { I18nService, TranslatePipe } from '../../core/i18n.service';
-import { CardComponent, ModalComponent, PageHeaderComponent, StatusBadgeComponent } from '../../shared/components/ui.components';
+import { CardComponent, FieldComponent, ModalComponent, PageHeaderComponent, StatusBadgeComponent } from '../../shared/components/ui.components';
 import { PortalHolder, PortalMe } from './portal.models';
 
 type ChangeForm = {
@@ -17,7 +17,7 @@ type ChangeForm = {
 @Component({
   selector: 'fs-portal-info',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, PageHeaderComponent, CardComponent, ModalComponent, StatusBadgeComponent],
+  imports: [FormsModule, TranslatePipe, PageHeaderComponent, CardComponent, ModalComponent, StatusBadgeComponent, FieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 22px; }
@@ -55,6 +55,28 @@ type ChangeForm = {
             <div><span>{{ 'Present address' | t }}</span>{{ x.presentAddress || '—' }}</div>
             <div><span>{{ 'Permanent address' | t }}</span>{{ x.permanentAddress || '—' }}</div>
           </div>
+        </fs-card>
+        <fs-card title="Income tax return" icon="receipt_long">
+          @if (tax(); as t) {
+            <div class="kv">
+              <div><span>{{ 'Status' | t }}</span><b>{{ itrText(t.itrStatus) | t }}</b></div>
+              <div><span>{{ 'Assessment year' | t }}</span>{{ t.itrYear || '—' }}</div>
+              <div><span>{{ 'Acknowledgement no.' | t }}</span>{{ t.itrRef || '—' }}</div>
+              @if (t.itrNote) { <div><span>{{ 'Note' | t }}</span>{{ t.itrNote }}</div> }
+            </div>
+            @if (t.taxBasis === 'RETURN' && t.holderType !== 'COMPANY') {
+              <p class="muted">{{ 'Tax on dividend' | t }}: {{ t.rateLow }}% {{ 'with a verified return' | t }}, {{ t.rateHigh }}% {{ 'without' | t }}.</p>
+            }
+            <div class="kv">
+              <fs-field label="Assessment year" [required]="true"><input class="fs-input" [(ngModel)]="itr.itrYear" placeholder="2025-2026" /></fs-field>
+              <fs-field label="Acknowledgement no."><input class="fs-input" [(ngModel)]="itr.itrRef" /></fs-field>
+            </div>
+            <fs-field label="Copy of the return or its acknowledgement" [required]="true">
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="pickItr($event)" />
+            </fs-field>
+            <button class="fs-btn primary" type="button" [disabled]="busy() || !itr.itrYear || !itrFile" (click)="sendItr()">
+              <span class="ms">upload</span>{{ 'Send the return' | t }}</button>
+          }
         </fs-card>
         <fs-card title="Bank details" icon="account_balance">
           <div class="kv">
@@ -116,6 +138,10 @@ export class MyInfoComponent implements OnInit {
   readonly me = signal<PortalMe | null>(null);
   readonly h = signal<PortalHolder | null>(null);
   readonly editing = signal(false);
+  readonly tax = signal<{ itrStatus: string; itrYear?: string; itrRef?: string; itrNote?: string; taxBasis: string; holderType: string;
+                          rateLow: number; rateHigh: number } | null>(null);
+  itr = { itrYear: '', itrRef: '' };
+  itrFile: File | null = null;
   readonly busy = signal(false);
   f: ChangeForm = this.blank(null);
 
@@ -127,6 +153,9 @@ export class MyInfoComponent implements OnInit {
     const m = await this.api.exec<PortalMe>('PORTAL.ME', {});
     this.me.set(m);
     this.h.set(m.holder);
+    const t = await this.api.exec<any>('PORTAL.TAX_INFO', {}, { silent: true }).catch(() => null);
+    this.tax.set(t);
+    if (t) this.itr = { itrYear: t.itrYear ?? '', itrRef: t.itrRef ?? '' };
   }
 
   private blank(x: PortalHolder | null): ChangeForm {
@@ -149,6 +178,24 @@ export class MyInfoComponent implements OnInit {
   mobileChanged(): boolean { return !!this.f.mobile.trim() && this.digits(this.f.mobile) !== this.digits(this.h()?.mobile); }
   emailChanged(): boolean { return !!this.f.email.trim() && this.f.email.trim().toLowerCase() !== (this.h()?.email ?? '').toLowerCase(); }
   date(v: unknown): string { return fmtDate(v) || '—'; }
+  itrText(s: string): string {
+    return ({ NONE: 'No return', PENDING: 'Waiting for verification', VERIFIED: 'Verified', REJECTED: 'Rejected' } as Record<string, string>)[s] ?? s;
+  }
+  pickItr(e: Event): void { this.itrFile = (e.target as HTMLInputElement).files?.[0] ?? null; }
+
+  async sendItr(): Promise<void> {
+    if (!this.itrFile) return;
+    this.busy.set(true);
+    try {
+      const up = await this.api.upload(this.itrFile, 'PORTAL');
+      await this.api.exec('PORTAL.TAX_RETURN', { itrYear: this.itr.itrYear.trim(), itrRef: this.itr.itrRef.trim() || null, fileId: up.fileId },
+                          { notify: true });
+      this.itrFile = null;
+      await this.load();
+    } catch { /* toast shown */ } finally {
+      this.busy.set(false);
+    }
+  }
 
   async send(purpose: string): Promise<void> {
     this.busy.set(true);

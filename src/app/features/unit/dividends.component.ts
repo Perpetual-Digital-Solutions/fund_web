@@ -27,15 +27,16 @@ interface DivDetail extends DivRow {
   fundName: string; faceValue: number; taxRateIndTin: number; taxRateInd: number; taxRateInst: number; taxFreeLimit: number;
   fracMode?: string | null; remarks?: string | null; totalNet: number; payModes: string; calcAt?: string | null;
   byMode: { payMode: string; status: string; count: number; amount: number }[];
+  taxDeposits: { depId: number; challanNo: string; challanDate: string; amount: number; remarks?: string }[]; taxDeposited: number;
   batches: { batchId: number; batchNo: string; payMode: string; payDate: string; count: number; amount: number; returned: number; payRef?: string }[];
 }
 interface Ent {
   accountId: number; regNo: string; holderName: string; holderType: string; tin?: string | null; mobile?: string | null; units: number;
   gross: number; taxRate: number; tax: number; net: number; option: string; cipUnits: number; wallet: number; cash: number;
   payMode?: string | null; payeeBank?: string | null; payeeAccountNo?: string | null; payeeRoutingNo?: string | null; payStatus: string;
-  paidDate?: string | null; batchNo?: string | null; warrantNo?: string | null; returnReason?: string | null; holdReason?: string | null;
+  paidDate?: string | null; batchNo?: string | null; taxBasis?: string | null; warrantNo?: string | null; returnReason?: string | null; holdReason?: string | null;
 }
-interface DivConfig { fracMode: string; payModes: string; defaultPayMode: string; taxRateIndTin: number; taxRateInd: number; taxRateInst: number }
+interface DivConfig { taxBasis: string; fracMode: string; payModes: string; defaultPayMode: string; taxRateIndTin: number; taxRateInd: number; taxRateInst: number }
 
 const STATUS_TEXT: Record<string, string> = {
   DECLARED: 'Declared', CALCULATED: 'Calculated', PENDING: 'Waiting for approval', SENT_BACK: 'Sent back', APPROVED: 'Approved, paying',
@@ -44,6 +45,10 @@ const STATUS_TEXT: Record<string, string> = {
 const PAY_TEXT: Record<string, string> = { PENDING: 'To pay', PAID: 'Paid', RETURNED: 'Returned by the bank', HELD: 'Held' };
 const MODE_TEXT: Record<string, string> = {
   BEFTN: 'BEFTN', NPSB: 'NPSB', RTGS: 'RTGS', EFT: 'EFT', CHEQUE: 'Cheque (warrant)', PO: 'Pay order', MFS: 'Mobile banking'
+};
+const BASIS_TEXT: Record<string, string> = {
+  RETURN: 'Return submitted', NO_RETURN: 'No return', TIN: 'With TIN', NO_TIN: 'Without TIN', INSTITUTION: 'Institution',
+  EXEMPT: 'Exempted', FREE_LIMIT: 'Within the tax-free limit'
 };
 const ALL_MODES = ['BEFTN', 'NPSB', 'RTGS', 'EFT', 'CHEQUE', 'PO', 'MFS'];
 
@@ -87,8 +92,8 @@ const ALL_MODES = ['BEFTN', 'NPSB', 'RTGS', 'EFT', 'CHEQUE', 'PO', 'MFS'];
         <fs-field label="Declaration date"><fs-date [(ngModel)]="form.declarationDate" /></fs-field>
         <fs-field label="Record date" [required]="true"><fs-date [(ngModel)]="form.recordDate" /></fs-field>
         <fs-field label="Reinvestment (CIP) price" hint="Empty: everyone is paid in cash"><input class="fs-input" type="number" [(ngModel)]="form.cipPrice" /></fs-field>
-        <fs-field label="Tax: individual with TIN %"><input class="fs-input" type="number" [(ngModel)]="form.taxRateIndTin" /></fs-field>
-        <fs-field label="Tax: individual without TIN %"><input class="fs-input" type="number" [(ngModel)]="form.taxRateInd" /></fs-field>
+        <fs-field label="Tax: individual with return (or TIN) %"><input class="fs-input" type="number" [(ngModel)]="form.taxRateIndTin" /></fs-field>
+        <fs-field label="Tax: individual without return (or TIN) %"><input class="fs-input" type="number" [(ngModel)]="form.taxRateInd" /></fs-field>
         <fs-field label="Tax: institution %"><input class="fs-input" type="number" [(ngModel)]="form.taxRateInst" /></fs-field>
         <fs-field label="Tax-free limit for individuals (Tk)"><input class="fs-input" type="number" [(ngModel)]="form.taxFreeLimit" /></fs-field>
       </div>
@@ -174,6 +179,33 @@ const ALL_MODES = ['BEFTN', 'NPSB', 'RTGS', 'EFT', 'CHEQUE', 'PO', 'MFS'];
               <p class="muted small">{{ 'Held entitlements are left out. Returned ones are paid again with the next batch of their mode.' | t }}</p>
             }
           }
+          <h4>{{ 'Tax deducted: deposit to the government' | t }}</h4>
+          <p>{{ 'Tax' | t }}: <b>{{ money(x.totalTax) }}</b> · {{ 'Deposited' | t }}: <b>{{ money(x.taxDeposited) }}</b> ·
+             {{ 'Left' | t }}: <b>{{ money(x.totalTax - x.taxDeposited) }}</b></p>
+          @if (canPay() && ['APPROVED', 'PAID'].includes(x.status) && x.totalTax - x.taxDeposited > 0.001) {
+            <div class="bar">
+              <fs-field label="Challan no." [required]="true"><input class="fs-input" [(ngModel)]="dep.challanNo" /></fs-field>
+              <fs-field label="Challan date"><fs-date [(ngModel)]="dep.challanDate" /></fs-field>
+              <fs-field label="Amount" [required]="true"><input class="fs-input" type="number" [(ngModel)]="dep.amount" /></fs-field>
+              <fs-field label="From the fund bank account" [required]="true">
+                <fs-select [options]="bankOptions()" [(ngModel)]="dep.bankAccountId" [clearable]="false" />
+              </fs-field>
+              <button class="fs-btn primary" type="button" [disabled]="busy() || !dep.challanNo || !dep.amount || !dep.bankAccountId" (click)="taxDeposit(x)">
+                <span class="ms">account_balance</span>{{ 'Record the deposit' | t }}</button>
+            </div>
+          }
+          @if (x.taxDeposits.length) {
+            <div class="fs-table-wrap">
+              <table class="fs-table">
+                <thead><tr><th>{{ 'Challan no.' | t }}</th><th>{{ 'Date' | t }}</th><th class="num">{{ 'Amount' | t }}</th></tr></thead>
+                <tbody>
+                  @for (t of x.taxDeposits; track t.depId) {
+                    <tr><td>{{ t.challanNo }}</td><td>{{ date(t.challanDate) }}</td><td class="num">{{ money(t.amount) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
           <h4>{{ 'Payment batches' | t }}</h4>
           <div class="fs-table-wrap">
             <table class="fs-table">
@@ -242,6 +274,9 @@ const ALL_MODES = ['BEFTN', 'NPSB', 'RTGS', 'EFT', 'CHEQUE', 'PO', 'MFS'];
 
     <!-- ===================================================== settings -->
     <fs-modal [open]="cfgOpen()" title="Dividend settings" (closed)="cfgOpen.set(false)">
+      <fs-field label="The lower tax rate for an individual needs">
+        <fs-select [options]="basisOptions" [(ngModel)]="cfg.taxBasis" [clearable]="false" [searchable]="false" />
+      </fs-field>
       <fs-field label="Money left after reinvestment (less than one unit)">
         <fs-select [options]="fracOptions" [(ngModel)]="cfg.fracMode" [clearable]="false" [searchable]="false" />
       </fs-field>
@@ -256,8 +291,8 @@ const ALL_MODES = ['BEFTN', 'NPSB', 'RTGS', 'EFT', 'CHEQUE', 'PO', 'MFS'];
         <fs-select [options]="cfgModeOptions()" [(ngModel)]="cfg.defaultPayMode" [clearable]="false" [searchable]="false" />
       </fs-field>
       <div class="fs-grid-3">
-        <fs-field label="Tax: individual with TIN %"><input class="fs-input" type="number" [(ngModel)]="cfg.taxRateIndTin" /></fs-field>
-        <fs-field label="Tax: individual without TIN %"><input class="fs-input" type="number" [(ngModel)]="cfg.taxRateInd" /></fs-field>
+        <fs-field label="Tax: individual with return (or TIN) %"><input class="fs-input" type="number" [(ngModel)]="cfg.taxRateIndTin" /></fs-field>
+        <fs-field label="Tax: individual without return (or TIN) %"><input class="fs-input" type="number" [(ngModel)]="cfg.taxRateInd" /></fs-field>
         <fs-field label="Tax: institution %"><input class="fs-input" type="number" [(ngModel)]="cfg.taxRateInst" /></fs-field>
       </div>
       <div modal-footer>
@@ -294,6 +329,7 @@ export class DividendsComponent implements OnInit, OnDestroy {
   readonly allModes = ALL_MODES;
   readonly payStatusOptions = Object.entries(PAY_TEXT).map(([value, label]) => ({ value, label: this.i18n.t(label) }));
   readonly modeOptionsAll = ALL_MODES.map(m => ({ value: m, label: this.i18n.t(MODE_TEXT[m]) }));
+  readonly basisOptions = [{ value: 'RETURN', label: this.i18n.t('A verified income tax return') }, { value: 'TIN', label: this.i18n.t('A TIN') }];
   readonly fracOptions = [{ value: 'WALLET', label: this.i18n.t('Keep in the wallet') }, { value: 'CASH', label: this.i18n.t('Pay in cash') }];
   readonly canEdit = computed(() => this.auth.hasPerm('UNIT.DIVIDEND'));
   readonly canPay = computed(() => this.auth.hasPerm('UNIT.PAYMENT'));
@@ -306,7 +342,8 @@ export class DividendsComponent implements OnInit, OnDestroy {
 
   form = this.blank();
   pay = { payMode: 'BEFTN', bankAccountId: null as number | null, payDate: todayIso() as string | null, payRef: '' };
-  cfg: DivConfig = { fracMode: 'WALLET', payModes: 'BEFTN', defaultPayMode: 'BEFTN', taxRateIndTin: 10, taxRateInd: 15, taxRateInst: 20 };
+  cfg: DivConfig = { taxBasis: 'RETURN', fracMode: 'WALLET', payModes: 'BEFTN', defaultPayMode: 'BEFTN', taxRateIndTin: 10, taxRateInd: 15, taxRateInst: 20 };
+  dep = { challanNo: '', challanDate: todayIso() as string | null, amount: null as number | null, bankAccountId: null as number | null };
   fStatus: string | null = null;
   fMode: string | null = null;
   entMode = 'BEFTN';
@@ -334,6 +371,7 @@ export class DividendsComponent implements OnInit, OnDestroy {
     col.pct('taxRate', 'Tax %'),
     col.money('tax', 'Tax'),
     col.money('net', 'Net'),
+    col.text('basisText', 'Tax basis', { width: 150 }),
     col.text('option', 'Option', { width: 80 }),
     col.qty('cipUnits', 'Reinvested units'),
     col.money('wallet', 'To wallet'),
@@ -395,6 +433,8 @@ export class DividendsComponent implements OnInit, OnDestroy {
     const opts = banks.filter(b => b.fundId === x.fundId && b.status === 'A').map(b => ({ value: b.bankAccountId, label: b.label }));
     this.bankOptions.set(opts);
     if (!opts.some(o => o.value === this.pay.bankAccountId)) this.pay.bankAccountId = opts[0]?.value ?? null;
+    this.dep = { challanNo: '', challanDate: todayIso(), amount: Math.round((x.totalTax - x.taxDeposited) * 100) / 100 || null,
+                 bankAccountId: this.pay.bankAccountId };
     await this.loadEnts();
   }
 
@@ -402,7 +442,7 @@ export class DividendsComponent implements OnInit, OnDestroy {
     const x = this.d();
     if (!x) return;
     const r = await this.api.exec<Ent[]>('DIV.ENTS', { dividendId: x.dividendId, payStatus: this.fStatus, payMode: this.fMode });
-    this.ents.set((r ?? []).map(e => ({ ...e, modeText: e.cash > 0 ? this.i18n.t(this.modeText(e.payMode)) : '',
+    this.ents.set((r ?? []).map(e => ({ ...e, basisText: this.i18n.t(BASIS_TEXT[e.taxBasis ?? ''] ?? ''), modeText: e.cash > 0 ? this.i18n.t(this.modeText(e.payMode)) : '',
                                         payText: e.cash > 0 ? this.i18n.t(this.payText(e.payStatus)) : '' })));
   }
 
@@ -483,6 +523,13 @@ export class DividendsComponent implements OnInit, OnDestroy {
     await this.run(async () => {
       await this.api.exec('DIV.PAY', { dividendId: x.dividendId, ...this.pay }, { notify: true });
       await this.load(true);
+      await this.open(x.dividendId, true);
+    });
+  }
+
+  taxDeposit(x: DivDetail): Promise<void> {
+    return this.run(async () => {
+      await this.api.exec('DIV.TAX_DEPOSIT', { dividendId: x.dividendId, ...this.dep, amount: toNum(this.dep.amount) }, { notify: true });
       await this.open(x.dividendId, true);
     });
   }

@@ -155,5 +155,19 @@ export const BN_PORTAL: Record<string, string> = {
   'To pay': 'পরিশোধ বাকি',
   'Paid': 'পরিশোধিত',
   'Returned by the bank': 'ব্যাংক ফেরত দিয়েছে',
-  'Held': 'স্থগিত'
+  'Held': 'স্থগিত',
+  'Income tax return': 'আয়কর রিটার্ন',
+  'Assessment year': 'করবর্ষ',
+  'Acknowledgement no.': 'প্রাপ্তিস্বীকার নং',
+  'Note': 'মন্তব্য',
+  'Tax on dividend': 'লভ্যাংশে কর',
+  'with a verified return': 'যাচাইকৃত রিটার্ন থাকলে',
+  'without': 'না থাকলে',
+  'Copy of the return or its acknowledgement': 'রিটার্নের কপি বা প্রাপ্তিস্বীকার পত্র',
+  'Send the return': 'রিটার্ন পাঠান',
+  'No return': 'রিটার্ন নেই',
+  'Waiting for verification': 'যাচাইয়ের অপেক্ষায়',
+  'Verified': 'যাচাইকৃত',
+  'Rejected': 'বাতিল',
+  'Tax certificate': 'কর সনদ'
 };

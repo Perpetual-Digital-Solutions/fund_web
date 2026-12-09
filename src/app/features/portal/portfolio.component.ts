@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { fmtDate, fmtMoney, fmtPrice4, fmtQty, todayIso, toNum } from '../../core/format';
 import { I18nService, TranslatePipe } from '../../core/i18n.service';
+import { ReportService } from '../../core/report.service';
 import { ToastService } from '../../core/toast.service';
 import {
   CardComponent, EmptyStateComponent, ModalComponent, PageHeaderComponent, StatCardComponent, StatusBadgeComponent, TabsComponent
@@ -110,6 +111,12 @@ const DEPOSIT_MODES = [
 
     @if (divs().length) {
       <fs-card title="Dividends" icon="paid" style="margin-top:14px">
+        <div class="acc-actions" style="margin-bottom:10px">
+          <select class="fs-input" style="max-width:160px" [(ngModel)]="taxYear">
+            @for (y of incomeYears; track y) { <option [value]="y">{{ y }}</option> }
+          </select>
+          <button class="fs-btn" type="button" (click)="taxCert()"><span class="ms">picture_as_pdf</span>{{ 'Tax certificate' | t }}</button>
+        </div>
         <div class="fs-table-wrap">
           <table class="fs-table">
             <thead><tr><th>{{ 'Fund' | t }}</th><th>{{ 'Registration no.' | t }}</th><th>{{ 'Year' | t }}</th><th>{{ 'Record date' | t }}</th>
@@ -266,6 +273,14 @@ export class PortfolioComponent implements OnInit {
 
   readonly me = signal<PortalMe | null>(null);
   readonly divs = signal<Record<string, any>[]>([]);
+  private reports = inject(ReportService);
+  /** income years July - June, newest first */
+  readonly incomeYears = (() => {
+    const d = new Date();
+    const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
+    return [0, 1, 2, 3, 4].map(i => `${y - i}-${y - i + 1}`);
+  })();
+  taxYear = this.incomeYears[0];
   readonly busy = signal(false);
   readonly certsOpen = signal<number | null>(null);
   readonly totals = computed(() => {
@@ -334,6 +349,9 @@ export class PortfolioComponent implements OnInit {
   price(v: unknown): string { return fmtPrice4(v); }
   date(v: unknown): string { return fmtDate(v); }
   payLabel(m: string): string { return PAYOUT_LABELS[m] ?? m; }
+  taxCert(): void {
+    void this.reports.openPdf('PORTAL.RPT_TAX_CERT', { incomeYear: this.taxYear }).catch(() => undefined);
+  }
   payWord(s: string): string { return ({ PENDING: 'To pay', PAID: 'Paid', RETURNED: 'Returned by the bank', HELD: 'Held' } as Record<string, string>)[s] ?? s; }
   modesOf(s?: string): string[] { return (s || 'BEFTN').split(',').map(x => x.trim()).filter(x => x && x !== 'CASH'); }
   tick(): void { this.tickNo.update(v => v + 1); }
