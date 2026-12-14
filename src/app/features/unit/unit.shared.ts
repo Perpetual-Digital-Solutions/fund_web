@@ -16,7 +16,8 @@ import { RefDataService } from '../../core/ref-data.service';
 import { ReportService } from '../../core/report.service';
 import { DateInputComponent } from '../../shared/components/date-input.component';
 import { GridComponent, col } from '../../shared/components/grid.component';
-import { EmptyStateComponent, FieldComponent, ModalComponent } from '../../shared/components/ui.components';
+import { EmptyStateComponent, FieldComponent, ModalComponent, TabsComponent } from '../../shared/components/ui.components';
+import { BankStatement, BankStatementComponent } from '../../shared/components/bank-statement.component';
 
 // ====================================================================== shapes (fs_unit JSON)
 
@@ -425,11 +426,13 @@ export class UnitSummaryComponent implements OnInit, OnDestroy {
 @Component({
   selector: 'fs-unit-statement',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, ModalComponent, FieldComponent, DateInputComponent, GridComponent, EmptyStateComponent],
+  imports: [FormsModule, TranslatePipe, ModalComponent, FieldComponent, DateInputComponent, GridComponent, EmptyStateComponent, TabsComponent,
+            BankStatementComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fs-modal [open]="accountId !== null" title="Account statement" [subtitle]="caption ?? ''" size="xl" (closed)="closed.emit()">
-      <div class="fs-toolbar">
+      <fs-tabs [tabs]="modes" [active]="mode()" (activeChange)="setMode($event)" />
+      <div class="fs-toolbar" style="margin-top:10px">
         <fs-field label="From"><fs-date name="stFrom" [(ngModel)]="fromDate" [max]="toDate" /></fs-field>
         <fs-field label="To"><fs-date name="stTo" [(ngModel)]="toDate" [min]="fromDate" /></fs-field>
         <button class="fs-btn" type="button" (click)="load()" [disabled]="loading()">
@@ -442,6 +445,10 @@ export class UnitSummaryComponent implements OnInit, OnDestroy {
           }
         </div>
       </div>
+      @if (mode() !== 'TXN') {
+        @if (bank(); as b) { <fs-bank-statement [s]="b" /> }
+        @else if (!loading()) { <fs-empty icon="receipt_long" title="No statement loaded" /> }
+      } @else {
       @if (doc(); as d) {
         <div class="fs-summary-bar">
           <div><span>{{ 'Opening units' | t }}</span><strong>{{ qty(d.openingUnits) }}</strong></div>
@@ -458,6 +465,7 @@ export class UnitSummaryComponent implements OnInit, OnDestroy {
         }
       } @else if (!loading()) {
         <fs-empty icon="receipt_long" title="No statement loaded" />
+      }
       }
       <div modal-footer>
         <button class="fs-btn" type="button" (click)="closed.emit()">{{ 'Close' | t }}</button>
@@ -477,6 +485,15 @@ export class UnitStatementComponent implements OnChanges {
   private i18n = inject(I18nService);
 
   readonly doc = signal<StatementDoc | null>(null);
+  /** TXN: the transactions as before; MONEY / UNIT: like a bank statement (Date, Voucher, Particulars, Debit, Credit, Balance) */
+  readonly mode = signal<'TXN' | 'MONEY' | 'UNIT'>('TXN');
+  readonly bank = signal<BankStatement | null>(null);
+  readonly modes = [{ key: 'TXN', label: 'Transactions', icon: 'list' }, { key: 'MONEY', label: 'Money statement (Tk)', icon: 'payments' },
+                    { key: 'UNIT', label: 'Unit statement', icon: 'stacked_bar_chart' }];
+  setMode(m: string): void {
+    this.mode.set(m === 'MONEY' || m === 'UNIT' ? m : 'TXN');
+    void this.load();
+  }
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly canPrint = this.auth.hasPerm('REPORT.VIEW');
@@ -507,19 +524,26 @@ export class UnitStatementComponent implements OnChanges {
   ngOnChanges(ch: SimpleChanges): void {
     if (ch['accountId']) {
       this.doc.set(null);
+      this.bank.set(null);
       if (this.accountId !== null) void this.load();
     }
   }
 
   private payload(): object {
-    return { accountId: this.accountId, fromDate: this.fromDate, toDate: this.toDate };
+    return this.mode() === 'TXN' ? { accountId: this.accountId, fromDate: this.fromDate, toDate: this.toDate }
+                                 : { accountId: this.accountId, kind: this.mode(), fromDate: this.fromDate, toDate: this.toDate };
   }
+  private rpt(): string { return this.mode() === 'TXN' ? 'RPT.UNIT_STATEMENT' : 'RPT.UNIT_BANK_STATEMENT'; }
 
   async load(): Promise<void> {
     if (this.accountId === null) return;
     this.loading.set(true);
     try {
-      this.doc.set(await this.api.exec<StatementDoc>('UNIT.STATEMENT', this.payload()));
+      if (this.mode() === 'TXN') {
+        this.doc.set(await this.api.exec<StatementDoc>('UNIT.STATEMENT', this.payload()));
+      } else {
+        this.bank.set(await this.api.exec<BankStatement>('UNIT.BANK_STATEMENT', this.payload()));
+      }
     } finally {
       this.loading.set(false);
     }
@@ -528,7 +552,7 @@ export class UnitStatementComponent implements OnChanges {
   async print(): Promise<void> {
     this.busy.set(true);
     try {
-      await this.report.openPdf('RPT.UNIT_STATEMENT', this.payload());
+      await this.report.openPdf(this.rpt(), this.payload());
     } finally {
       this.busy.set(false);
     }
@@ -537,7 +561,7 @@ export class UnitStatementComponent implements OnChanges {
   async excel(): Promise<void> {
     this.busy.set(true);
     try {
-      await this.report.downloadExcel(await this.report.load('RPT.UNIT_STATEMENT', this.payload()));
+      await this.report.downloadExcel(await this.report.load(this.rpt(), this.payload()));
     } finally {
       this.busy.set(false);
     }

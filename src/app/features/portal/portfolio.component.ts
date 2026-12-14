@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { NgApexchartsModule } from 'ng-apexcharts';
 import { ApiService } from '../../core/api.service';
-import { fmtDate, fmtMoney, fmtPrice4, fmtQty, todayIso, toNum } from '../../core/format';
+import { fmtDate, fmtMoney, fmtPct, fmtPrice4, fmtQty, fmtShort, todayIso, toNum } from '../../core/format';
 import { I18nService, TranslatePipe } from '../../core/i18n.service';
 import { ReportService } from '../../core/report.service';
 import { ToastService } from '../../core/toast.service';
 import {
   CardComponent, EmptyStateComponent, ModalComponent, PageHeaderComponent, StatCardComponent, StatusBadgeComponent, TabsComponent
 } from '../../shared/components/ui.components';
-import { PortalAccount, PortalMe } from './portal.models';
+import { PortalAccount, PortalMe, PortalSummary } from './portal.models';
 
 interface RepInfo {
   freeUnits: number; uncertUnits: number; wallet: number; rate: number | null; partialAllowed: 'Y' | 'N';
@@ -33,7 +34,7 @@ const DEPOSIT_MODES = [
   selector: 'fs-portal-portfolio',
   standalone: true,
   imports: [FormsModule, TranslatePipe, PageHeaderComponent, CardComponent, StatCardComponent, StatusBadgeComponent,
-            ModalComponent, TabsComponent, EmptyStateComponent],
+            ModalComponent, TabsComponent, EmptyStateComponent, NgApexchartsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .acc-head { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; justify-content: space-between; }
@@ -46,6 +47,13 @@ const DEPOSIT_MODES = [
     .num { text-align: right; white-space: nowrap; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
     @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+    .sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; }
+    .sum-grid div span { display: block; font-size: 12px; color: var(--muted); }
+    .sum-grid div strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+    .gain { color: var(--success, #1e8e3e); } .loss { color: var(--danger, #c0392b); }
+    .charts { display: grid; grid-template-columns: 1fr 1.6fr; gap: 14px; margin-top: 14px; }
+    @media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+    .ch-title { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
     .payee { background: var(--surface-2, #f6f7f9); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
   `],
   template: `
@@ -60,6 +68,41 @@ const DEPOSIT_MODES = [
       <fs-stat label="Requests on the way" icon="pending_actions" tone="amber" [value]="me()?.openRequests ?? 0" />
     </div>
 
+    @if (sum(); as sm) {
+      @if (sm.accounts.length) {
+        <fs-card title="My investment at a glance" icon="insights" style="margin-bottom:14px">
+          <div class="sum-grid">
+            <div><span>{{ 'Money put in (deposits and SIP)' | t }}</span><strong>{{ money(sm.totals.moneyIn) }}</strong></div>
+            <div><span>{{ 'Money taken out' | t }}</span><strong>{{ money(sm.totals.paidOut) }}</strong></div>
+            <div><span>{{ 'Value of the units today' | t }}</span><strong>{{ money(sm.totals.marketValue) }}</strong></div>
+            <div><span>{{ 'Money with the fund (wallet and payable)' | t }}</span><strong>{{ money(sm.totals.cashBalance) }}</strong></div>
+            <div><span>{{ 'Dividend received (gross)' | t }}</span><strong>{{ money(sm.totals.dividends) }}</strong></div>
+            <div><span>{{ 'Unrealized gain / loss' | t }}</span>
+              <strong [class.gain]="sm.totals.unrealized > 0" [class.loss]="sm.totals.unrealized < 0">{{ money(sm.totals.unrealized) }}</strong></div>
+            <div><span>{{ 'Net gain / loss' | t }}</span>
+              <strong [class.gain]="sm.totals.netGain > 0" [class.loss]="sm.totals.netGain < 0">{{ money(sm.totals.netGain) }}</strong></div>
+            <div><span>{{ 'Return on the money put in' | t }}</span>
+              <strong [class.gain]="(sm.totals.returnPct ?? 0) > 0" [class.loss]="(sm.totals.returnPct ?? 0) < 0">{{ pct(sm.totals.returnPct) }}</strong></div>
+          </div>
+          <div class="charts">
+            @if (allocChart(); as ch) {
+              <div><p class="ch-title">{{ 'Value by fund' | t }}</p>
+                <apx-chart [series]="ch.series" [chart]="ch.chart" [labels]="ch.labels" [legend]="ch.legend" [tooltip]="ch.tooltip"
+                           [dataLabels]="ch.dataLabels" /></div>
+            }
+            @if (histChart(); as ch) {
+              <div><p class="ch-title">{{ 'Value of the units and net money put in, month by month' | t }}</p>
+                <apx-chart [series]="ch.series" [chart]="ch.chart" [xaxis]="ch.xaxis" [yaxis]="ch.yaxis" [stroke]="ch.stroke"
+                           [dataLabels]="ch.dataLabels" [legend]="ch.legend" [tooltip]="ch.tooltip" [colors]="ch.colors" /></div>
+            }
+          </div>
+          <div class="acc-actions" style="margin-top:12px">
+            <a class="fs-btn primary" routerLink="/portal/statements"><span class="ms">receipt_long</span>{{ 'My statements' | t }}</a>
+            <button class="fs-btn" type="button" (click)="summaryPdf()"><span class="ms">picture_as_pdf</span>{{ 'Portfolio statement (PDF)' | t }}</button>
+          </div>
+        </fs-card>
+      }
+    }
     @if (me() && !me()!.accounts.length) {
       <fs-empty icon="savings" title="No investor account is linked to you yet" />
     }
@@ -86,6 +129,7 @@ const DEPOSIT_MODES = [
           <div class="acc-actions">
             <button class="fs-btn" type="button" (click)="toggleCerts(a.accountId)"><span class="ms">workspace_premium</span>{{ 'Certificates' | t }} ({{ a.certificates.length }})</button>
             <button class="fs-btn" type="button" (click)="openLedger(a)"><span class="ms">receipt_long</span>{{ 'Unit ledger' | t }}</button>
+            <a class="fs-btn" routerLink="/portal/statements" [queryParams]="{ account: a.accountId }"><span class="ms">account_balance</span>{{ 'Statement' | t }}</a>
             @if (a.status === 'A') {
               <button class="fs-btn primary" type="button" (click)="openBuy(a)"><span class="ms">add_shopping_cart</span>{{ 'Buy units' | t }}</button>
               <button class="fs-btn" type="button" (click)="openRep(a)" [disabled]="a.units <= 0"><span class="ms">currency_exchange</span>{{ 'Repurchase' | t }}</button>
@@ -324,6 +368,38 @@ export class PortfolioComponent implements OnInit {
 
   readonly me = signal<PortalMe | null>(null);
   readonly divs = signal<Record<string, any>[]>([]);
+  readonly sum = signal<PortalSummary | null>(null);
+  readonly allocChart = computed(() => {
+    const a = (this.sum()?.allocation ?? []).filter(x => (toNum(x.value) ?? 0) > 0);
+    if (!a.length) return null;
+    return {
+      series: a.map(x => toNum(x.value) ?? 0),
+      labels: a.map(x => x.fundCode),
+      chart: { type: 'donut' as const, height: 240, fontFamily: 'inherit' },
+      legend: { position: 'bottom' as const },
+      dataLabels: { enabled: true },
+      tooltip: { y: { formatter: (v: number) => fmtMoney(v) } }
+    };
+  });
+  readonly histChart = computed(() => {
+    const all = this.sum()?.history ?? [];
+    // from the first month with money in it
+    const i = all.findIndex(h => (toNum(h.value) ?? 0) !== 0 || (toNum(h.netInvested) ?? 0) !== 0);
+    const h = i < 0 ? [] : all.slice(i);
+    if (!h.length) return null;
+    return {
+      series: [{ name: this.i18n.t('Value of the units'), data: h.map(x => toNum(x.value) ?? 0) },
+               { name: this.i18n.t('Net money put in'), data: h.map(x => toNum(x.netInvested) ?? 0) }],
+      chart: { type: 'line' as const, height: 240, toolbar: { show: false }, fontFamily: 'inherit' },
+      xaxis: { categories: h.map(x => this.monthOf(x.date)) },
+      yaxis: { labels: { formatter: (v: number) => fmtShort(v) } },
+      stroke: { width: 3, curve: 'smooth' as const },
+      dataLabels: { enabled: false },
+      legend: { position: 'top' as const },
+      tooltip: { y: { formatter: (v: number) => fmtMoney(v) } },
+      colors: ['#2563eb', '#f59e0b']
+    };
+  });
   readonly sipInfo = signal<{ enabled: string; minAmount: number; sips: any[] } | null>(null);
   readonly sipOpen = signal(false);
   readonly mainAccounts = computed(() => (this.me()?.accounts ?? []).filter(a => a.role === 'MAIN' && a.status === 'A'));
@@ -394,6 +470,11 @@ export class PortfolioComponent implements OnInit {
     this.me.set(me);
     this.divs.set(divs ?? []);
     this.sipInfo.set(await this.api.exec<any>('PORTAL.SIPS', {}, { silent: true }).catch(() => null));
+    this.sum.set(await this.api.exec<PortalSummary>('PORTAL.SUMMARY', {}, { silent: true }).catch(() => null));
+  }
+  pct(v: unknown): string { return v === null || v === undefined ? '—' : fmtPct(v); }
+  summaryPdf(): void {
+    void this.reports.openPdf('PORTAL.RPT_SUMMARY', {}).catch(() => undefined);
   }
 
   name(): string {

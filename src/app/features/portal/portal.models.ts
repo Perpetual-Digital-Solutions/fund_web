@@ -51,3 +51,20 @@ export interface PortalMe {
   openRequests: number;
   changePending: 'Y' | 'N';
 }
+
+/** PORTAL.SUMMARY: the investor's money and value in all his accounts */
+export interface PortalSummaryTotals {
+  units: number; marketValue: number; cost: number; unrealized: number; moneyIn: number; paidOut: number; dividends: number;
+  tax: number; cashBalance: number; netInvested: number; netGain: number; returnPct: number | null; accounts: number; funds: number;
+}
+export interface PortalSummary {
+  asOf: string;
+  holder: { holderId: number; holderCode: string; name: string; tin?: string; mobile?: string };
+  totals: PortalSummaryTotals;
+  accounts: (Omit<PortalSummaryTotals, 'accounts' | 'funds' | 'netInvested'> & {
+    accountId: number; regNo: string; fundId: number; fundCode: string; fundName: string; role: string; status: string;
+    openDate: string; price: number | null;
+  })[];
+  allocation: { fundCode: string; fundName: string; units: number; value: number }[];
+  history: { date: string; value: number; netInvested: number }[];
+}

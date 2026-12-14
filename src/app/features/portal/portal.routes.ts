@@ -14,6 +14,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./portfolio.component').then(m => m.PortfolioComponent)
       },
       {
+        path: 'statements', canActivate: [permGuard], data: { perm: 'PORTAL.SELF' }, title: 'My statements',
+        loadComponent: () => import('./statements.component').then(m => m.StatementsComponent)
+      },
+      {
         path: 'requests', canActivate: [permGuard], data: { perm: 'PORTAL.SELF' }, title: 'My requests',
         loadComponent: () => import('./my-requests.component').then(m => m.MyRequestsComponent)
       },
