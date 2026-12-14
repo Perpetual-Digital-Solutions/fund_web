@@ -14,6 +14,10 @@ export const ROUTES: Routes = [
         loadComponent: () => import('./holders.component').then(m => m.HoldersComponent)
       },
       {
+        path: 'online-applications', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Online applications',
+        loadComponent: () => import('./online-apps.component').then(m => m.OnlineAppsComponent)
+      },
+      {
         path: 'accounts', canActivate: [permGuard], data: { perm: 'UNIT.VIEW', module: 'UNIT' }, title: 'Accounts registration',
         loadComponent: () => import('./accounts.component').then(m => m.AccountsComponent)
       },
